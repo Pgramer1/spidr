@@ -2,6 +2,54 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-20 · Phase 4: temporal GNN, R3 (feature 05 ✅)
+
+**Setup**
+- TGN with a vectorised memory: a GRU memory per account, last-message aggregation, a `TransformerConv` over the 10 most recent neighbours, and causal batches of 1000 transfers.
+- Memory is reset before training and carried through val into test.
+- Tests prove that batch k ignores everything from batch k onward, including its own batch-mates.
+- PyG's `TGNMemory` was replaced because its per-node Python loops don't scale to 515k accounts. With the vectorised memory, training takes 24 µs per edge (about 90 s per epoch) and the eval replay 13 µs per edge, at 1.5 GB.
+
+**IBM AML HI-Small (test)**
+
+| Model | Seeds | PR-AUC | R@1%FPR | R@0.1%FPR | F1 | Cost |
+|---|---|---|---|---|---|---|
+| XGB tabular + graph (R1) | 5 | **0.498 ± 0.002** | 0.757 ± 0.006 | 0.561 ± 0.007 | **0.543** | $1.53M |
+| Edge GNN, tabular (R2) | 3 | 0.369 ± 0.010 | 0.714 | 0.469 | 0.440 | $1.73M |
+| Edge GNN, tabular + R1 (R2) | 2 | 0.486 ± 0.006 | 0.780 | 0.580 | 0.519 | $1.47M |
+| TGN, tabular | 3 | 0.374 ± 0.034 | 0.727 ± 0.050 | 0.475 ± 0.033 | 0.433 | $1.65M |
+| TGN, tabular, memory 32 | 1 | 0.422 | 0.761 | 0.507 | 0.463 | $1.57M |
+| **TGN, tabular + R1** | 3 | 0.427 ± 0.010 | **0.836 ± 0.001** | **0.596 ± 0.012** | 0.437 | **$1.38M** |
+
+- **The result is mixed, not a clear win.**
+  - At the operating points, TGN on R1 features beats XGBoost by well over the seed std: recall at 1% FPR goes 0.757 → 0.836 (+0.08), recall at 0.1% FPR 0.561 → 0.596, and cost $1.53M → $1.38M (−10%).
+  - It is clearly worse at the very top of the ranking: PR-AUC 0.427 vs 0.498 and F1 0.437 vs 0.543. That's the high-precision region with a handful of alerts.
+  - TGN catches more laundering at a realistic alert budget, while XGBoost's highest-scored alerts are purer.
+- **On raw features, memory doesn't beat static message passing.** TGN tabular scores 0.374 ± 0.034 and the R2 edge GNN 0.369. Both are below XGB on hand-built features.
+  - The smaller memory (32) was no worse (0.422, 1 seed, within the seed spread). The model isn't capacity-bound.
+  - Seed variance is high (0.34–0.42), because the early-stopping epoch differs a lot between seeds.
+- **Per pattern (test transfer recall at the val 1%-FPR threshold):**
+
+  | Pattern (test laundering transfers) | XGB R1 | TGN tab | TGN + R1 |
+  |---|---|---|---|
+  | CYCLE (65) | 0.93 | 0.87 | 0.99 |
+  | STACK (107) | 0.93 | 0.88 | 0.99 |
+  | GATHER-SCATTER (147) | 0.97 | 0.96 | 1.00 |
+  | SCATTER-GATHER (123) | 0.98 | 0.97 | 1.00 |
+  | FAN-IN / FAN-OUT (71 / 74) | 0.96 / 0.98 | 0.95 / 0.99 | 1.00 / 1.00 |
+  | BIPARTITE / RANDOM (52 / 45) | 0.97 / 0.95 | 0.85 / 0.98 | 1.00 / 1.00 |
+  | **UNLISTED (459)** | **0.46** | 0.42 | **0.60** |
+
+  - **Memory alone doesn't help most on CYCLE and STACK, as the spec hypothesised.** TGN-tabular is *worse* than XGB on both. With R1 features it reaches about 0.99.
+  - **The biggest finding is where the misses are.** At 1% FPR, laundering inside the listed attempts is caught almost entirely (93–100%) by every graph model. The remaining misses are the 40% of laundering transfers that belong to **no listed attempt** (459 of 1,143 in test). Most of TGN's gain is there (0.46 → 0.60).
+- **Ring recall saturates.** With "at least 1 flagged transfer", ring recall at 1% FPR is 99–100% for every graph model, because 1% of 1M test transfers is about 10k alerts. Feature 08 needs a stricter ring metric: a lower FPR, a minimum share of the ring flagged, and time-to-detection.
+- **Inference:** the TGN replay costs about 13 µs per transfer, about 75k transfers per second on the 4060 (one run measured 5 µs on a quieter GPU). It's stateful and streaming-native, so it can follow the live stream instead of rebuilding window subgraphs the way the R2 model must (17 µs per edge).
+- **Decision:**
+  - Tier 1 stays XGB on online graph features. It has the best PR-AUC and F1, runs on CPU and is explainable with TreeSHAP.
+  - The Tier-2 candidate is **TGN on R1 features**. It is best at the fixed-FPR headline metrics and on cost, and it's streaming-native.
+  - The spec's decision rule asked for a clear margin. TGN has one on recall at 1% and 0.1% FPR, but loses on PR-AUC. So the final Tier-2 choice between TGN and the R2 edge GNN is made in feature 08, on ring-level metrics with injected rings.
+- **Follow-up idea, not run:** a score ensemble of XGB and TGN. Their strengths are complementary (top-of-ranking purity vs recall at budget).
+
 ## 2026-12-20 · Phase 3: static GNNs, R2 (feature 04 ✅)
 
 **Setup**

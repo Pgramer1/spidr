@@ -1,0 +1,12 @@
+# R3 on IBM AML: TGN (vectorised memory, last-message aggregation, TransformerConv over the
+# 10 most recent neighbours), causal batches of 1000 transfers, memory carried train->val->test.
+name: r3_ibm
+dataset: ibm_aml
+variant: HI-Small
+data_root: data/raw/ibm_aml
+seeds: [0, 1, 2]
+runs:
+  - {model: tgn, features: tabular, label: "TGN (tabular edge features)"}
+  - {model: tgn, features: tabular+graph, label: "TGN (tabular + R1 graph features)"}
+  - {model: tgn, features: tabular, seeds: [0], params: {memory_dim: 32, emb_dim: 32},
+     label: "TGN (tabular, memory 32)"}

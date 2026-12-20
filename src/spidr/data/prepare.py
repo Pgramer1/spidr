@@ -189,6 +189,7 @@ def prepare_ibm(root: str | Path, variant: str, features: str) -> Prepared:
     }
     if "attempt_id" in df.columns:
         meta["attempt_id"] = df["attempt_id"].fill_null(-1).to_numpy()
+        meta["pattern"] = df["pattern"].fill_null("").to_numpy()
     return Prepared(
         feats.to_numpy().astype(np.float32),
         df["is_laundering"].to_numpy(),

@@ -109,6 +109,10 @@ def make_model(name: str, seed: int, params: dict | None = None) -> Model:
         from spidr.models.gnn_static import GNNEmbeddingXGB
 
         return GNNEmbeddingXGB(seed=seed, **params)
+    if name == "tgn":
+        from spidr.models.tgn import TGN
+
+        return TGN(seed=seed, **params)
     if name == "edge_gnn":
         from spidr.models.gnn_static import IBMEdgeGNN
 

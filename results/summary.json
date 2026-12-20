@@ -785,5 +785,98 @@
       "mean": 8944124.713422075,
       "std": 0.0
     }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r3_ibm",
+    "label": "TGN (tabular edge features)",
+    "n_seeds": 3,
+    "test_pr_auc": {
+      "mean": 0.3737428395091937,
+      "std": 0.033692227449248886
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.726742490522018,
+      "std": 0.05015361406055562
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.47477398658501024,
+      "std": 0.033117689277523225
+    },
+    "test_f1": {
+      "mean": 0.4332373519245829,
+      "std": 0.03036403182436201
+    },
+    "test_cost_usd": {
+      "mean": 1646933.784330802,
+      "std": 101903.5123184389
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r3_ibm",
+    "label": "TGN (tabular + R1 graph features)",
+    "n_seeds": 3,
+    "test_pr_auc": {
+      "mean": 0.42665504985046,
+      "std": 0.010212188285386501
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.8361038203557888,
+      "std": 0.00148702814627965
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.5958005249343832,
+      "std": 0.012372822068006094
+    },
+    "test_f1": {
+      "mean": 0.43703786890047236,
+      "std": 0.011957811672283195
+    },
+    "test_cost_usd": {
+      "mean": 1383019.4039101275,
+      "std": 87961.7116924497
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r3_ibm",
+    "label": "TGN (tabular, memory 32)",
+    "n_seeds": 1,
+    "test_pr_auc": {
+      "mean": 0.4221044845000443,
+      "std": 0.0
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7611548556430446,
+      "std": 0.0
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.5074365704286964,
+      "std": 0.0
+    },
+    "test_f1": {
+      "mean": 0.46258503401360546,
+      "std": 0.0
+    },
+    "test_cost_usd": {
+      "mean": 1568163.3700945168,
+      "std": 0.0
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
   }
 ]
