@@ -1,0 +1,8 @@
+# R1 on the lower-prevalence LI-Small variant.
+name: r1_ibm_li
+dataset: ibm_aml
+variant: LI-Small
+data_root: data/raw/ibm_aml
+seeds: [0, 1, 2, 3, 4]
+runs:
+  - {model: xgb, features: tabular+graph, label: "XGB (tabular + graph)"}

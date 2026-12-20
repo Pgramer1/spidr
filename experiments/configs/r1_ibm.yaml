@@ -1,0 +1,15 @@
+# R1: per-transfer features + online graph features (72h window unless noted), plus ablations.
+name: r1_ibm
+dataset: ibm_aml
+variant: HI-Small
+data_root: data/raw/ibm_aml
+seeds: [0, 1, 2, 3, 4]
+runs:
+  - {model: lr, seeds: [0], features: tabular+graph, label: "LR (tabular + graph)"}
+  - {model: xgb, features: graph, label: "XGB (graph only)"}
+  - {model: xgb, features: tabular+graph, label: "XGB (tabular + graph)"}
+  # ablations
+  - {model: xgb, features: tabular+graph@24h, label: "XGB (tabular + graph, 24h window)"}
+  - {model: xgb, features: tabular+graph@168h, label: "XGB (tabular + graph, 168h window)"}
+  - {model: xgb, features: tabular+graph-cycle, label: "XGB (tabular + graph, no cycle)"}
+  - {model: xgb, features: tabular+graph-cycle-scatter_gather-twohop, label: "XGB (tabular + 1-hop graph only)"}

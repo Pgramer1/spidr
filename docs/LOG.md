@@ -2,6 +2,40 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-20 · Phase 2: online graph features + R1 (feature 03 ✅)
+
+**Engine**
+- `GraphState` (exact sliding-window eviction, O(1) per-account aggregates) plus `online.process`: advance, then featurize, then insert. 29 features in 7 groups.
+- Verified feature by feature against a brute-force recomputation from the raw edge list, plus parity (replay = event-by-event), no-lookahead and bounded-memory tests.
+- **Throughput (pure Python, single core):** 66k txn/s while the window fills, and about 28k txn/s with a full 72h window on HI-Small (≈1.45M edges in the window). The full HI-Small replay takes about 3 minutes. A 168h window holds about 3.2M edges, and LI-Small runs at about 23k txn/s.
+  - That's about 0.04 ms per transfer for features, so the Tier-1 latency budget is dominated by Kafka and Redis, not by features.
+
+**IBM AML HI-Small results (test, XGB, 5 seeds)**
+
+| Features | PR-AUC | R@1%FPR | R@0.1%FPR | F1 | Cost |
+|---|---|---|---|---|---|
+| tabular (R0) | 0.068 ± 0.001 | 0.470 | 0.123 | 0.146 | $2.29M |
+| graph only | 0.309 ± 0.007 | 0.593 | 0.447 | 0.383 | $3.35M |
+| **tabular + graph (72h)** | **0.498 ± 0.002** | **0.757** | **0.561** | **0.543** | **$1.53M** |
+| tabular + graph (24h window) | 0.422 ± 0.003 | 0.692 | 0.488 | 0.483 | $1.72M |
+| tabular + graph (168h window) | 0.508 ± 0.005 | 0.736 ± 0.021 | 0.509 | 0.563 | $1.79M ± 0.17M |
+| tabular + graph, no cycle | 0.493 ± 0.002 | 0.753 | 0.558 | 0.535 | $1.53M |
+| tabular + 1-hop graph only | 0.484 ± 0.002 | 0.754 | 0.552 | 0.527 | $1.53M |
+| LR tabular + graph | 0.020 | 0.306 | 0.086 | 0.044 | $2.93M |
+
+- **Graph features lift PR-AUC 7.3× (0.068 → 0.498), F1 3.7× (0.146 → 0.543), and cut cost by 33% ($2.29M → $1.53M).** This is the headline R1 result.
+- **LI-Small:** 0.013 → 0.145 PR-AUC (11×), R@1%FPR 0.268 → 0.569, cost $2.65M → $1.98M.
+- **The two feature types are complementary.** Graph-only (0.309) and tabular-only (0.068) are each far below the combination.
+- **Window:** 24h loses 0.076 PR-AUC. 168h gains only +0.010 PR-AUC but is *worse* at low FPR (R@0.1% 0.509 vs 0.561) and on cost, with higher variance, and it needs 2.2× the memory. **72h stays the default.**
+- **Multi-hop structure adds a little.** Cycle features are worth +0.005 PR-AUC, and all multi-hop features together (twohop, scatter-gather, cycle) +0.014. Most of the signal is 1-hop velocity and counterparty behaviour.
+- **Top features by gain:**
+  - tabular + graph: ACH format 0.43, u_out_cnt_1h 0.08, pair_prev 0.07, u_out_uniq 0.05, u_out_cnt_24h 0.05, amount 0.04, cycle_len 0.03.
+  - Graph-only: pair_prev 0.21, time since u's last out 0.11 and last in 0.09, u_passthrough 0.06, cycle_len 0.05.
+  - Repeat pairs, burstiness and pass-through behaviour are what identify laundering.
+- LR can't use the graph features well (0.020). They need non-linear interactions.
+
+**Elliptic R1 (test, XGB, 5 seeds):** local 0.776 → + our graph (degree, PageRank, out-of-fold neighbour risk) 0.784 → + Elliptic's 72 aggregated features 0.789 → both 0.792 ± 0.002. Elliptic's signal is mostly in the node's own features, so graph information adds about +0.016.
+
 ## 2026-12-20 · Phase 1b: real data and tabular baselines (features 01 ✅, 02 ✅)
 
 **Data figures**

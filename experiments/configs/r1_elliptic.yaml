@@ -1,0 +1,11 @@
+# R1 on Elliptic: the 72 pre-aggregated neighbour features, then our own graph features
+# (degree, PageRank, out-of-fold neighbour risk).
+name: r1_elliptic
+dataset: elliptic
+data_root: data/raw/elliptic
+seeds: [0, 1, 2, 3, 4]
+runs:
+  - {model: lr, seeds: [0], features: all_no_ts, label: "LR (local + agg)"}
+  - {model: xgb, features: all_no_ts, label: "XGB (local + agg)"}
+  - {model: xgb, features: local_no_ts+graph, label: "XGB (local + our graph)"}
+  - {model: xgb, features: all_no_ts+graph, label: "XGB (local + agg + our graph)"}

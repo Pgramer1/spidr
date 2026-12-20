@@ -17,6 +17,8 @@ from spidr.data.ibm_aml import (
     parse_patterns,
 )
 from spidr.data.splits import Split, chronological_split, elliptic_split
+from spidr.features import elliptic_graph as eg
+from spidr.features.online import FEATURES, GROUPS, replay
 from spidr.features.tabular import ibm_tabular_features
 
 
@@ -30,9 +32,13 @@ class Prepared:
 
 
 def prepare_elliptic(root: str | Path, features: str) -> Prepared:
-    """Feature sets: local, local_no_ts, all, all_no_ts. Only labeled nodes are returned."""
+    """Feature sets: local, local_no_ts, all, all_no_ts, each optionally with '+graph'
+    (our structural + neighbour-risk features). Only labeled nodes are returned."""
     d = load_elliptic(root)
     lab = d.labeled
+    features, _, extra = features.partition("+")
+    if extra not in ("", "graph"):
+        raise ValueError(f"unknown elliptic feature extra {extra!r}")
     local_names = ["time_step"] + [f"local_{i}" for i in range(d.x_local.shape[1] - 1)]
     agg_names = [f"agg_{i}" for i in range(d.x_agg.shape[1])]
     base = features.removesuffix("_no_ts")
@@ -44,6 +50,13 @@ def prepare_elliptic(root: str | Path, features: str) -> Prepared:
         raise ValueError(f"unknown elliptic feature set {features!r}")
     if features.endswith("_no_ts"):
         X, names = X[:, 1:], names[1:]
+    if extra == "graph":
+        full_split = elliptic_split(d.time_step)
+        scores = eg.first_stage_scores(d.x_local[:, 1:], d.y, d.time_step, full_split.train,
+                                       full_split.val)
+        X = np.hstack([X, eg.structural_features(d.edge_index, len(d.y)),
+                       eg.neighbour_risk(d.edge_index, scores)])
+        names = names + eg.STRUCT_NAMES + eg.RISK_NAMES
     ts = d.time_step[lab]
     return Prepared(X[lab], d.y[lab], elliptic_split(ts), names, {"time_step": ts})
 
@@ -97,13 +110,57 @@ def load_ibm_frame(root: str | Path, variant: str, cache_dir: str | Path = "data
     return df
 
 
+def account_ids(df: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Dense integer ids for the src / dst account keys."""
+    acc = pl.concat([df["src"], df["dst"]]).unique().sort()
+    ids = pl.Series(np.arange(acc.len(), dtype=np.int64))
+    return (df["src"].replace_strict(acc, ids).to_numpy(),
+            df["dst"].replace_strict(acc, ids).to_numpy())
+
+
+def load_graph_features(df: pl.DataFrame, variant: str, window_h: int,
+                        cache_dir: str | Path = "data/features") -> pl.DataFrame:
+    """Online graph features for every transfer (replayed in time order), cached on disk."""
+    cache = Path(cache_dir) / f"ibm_{variant}_graph_{window_h}h.parquet"
+    if cache.exists():
+        return pl.read_parquet(cache)
+    src, dst = account_ids(df)
+    ts = df["timestamp"].dt.epoch("s").to_numpy()
+    X = replay(ts, src, dst, df["amount_paid_usd"].to_numpy(), window_h * 3600,
+               log_every=1_000_000)
+    out = pl.DataFrame(X, schema=FEATURES).with_columns(txn_id=df["txn_id"])
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    out.write_parquet(cache)
+    return out
+
+
+def parse_feature_spec(spec: str) -> tuple[list[str], int, list[str]]:
+    """'tabular+graph@24h-cycle' -> (['tabular', 'graph'], 24, ['cycle'])."""
+    base, *drop = spec.split("-")
+    window_h = 72
+    if "@" in base:
+        base, win = base.split("@")
+        window_h = int(win.removesuffix("h"))
+    parts = base.split("+")
+    unknown = (set(parts) - {"tabular", "graph"}) | (set(drop) - GROUPS.keys())
+    if unknown:
+        raise ValueError(f"unknown feature parts {sorted(unknown)} in {spec!r}")
+    return parts, window_h, drop
+
+
 def prepare_ibm(root: str | Path, variant: str, features: str) -> Prepared:
-    """Feature sets: tabular (graph feature sets are added by feature 03)."""
+    """Feature specs like 'tabular', 'graph', 'tabular+graph@24h', 'tabular+graph-cycle'."""
     df = load_ibm_frame(root, variant)
-    if features != "tabular":
-        raise ValueError(f"unknown ibm feature set {features!r}")
-    currencies = sorted(set(df["payment_currency"]) | set(df["receiving_currency"]))
-    feats = ibm_tabular_features(df, currencies)
+    parts, window_h, drop = parse_feature_spec(features)
+    frames = []
+    if "tabular" in parts:
+        currencies = sorted(set(df["payment_currency"]) | set(df["receiving_currency"]))
+        frames.append(ibm_tabular_features(df, currencies))
+    if "graph" in parts:
+        g = load_graph_features(df, variant, window_h).drop("txn_id")
+        dropped = [c for grp in drop for c in GROUPS[grp]]
+        frames.append(g.drop(dropped))
+    feats = pl.concat(frames, how="horizontal")
     s = df["split"].to_numpy()
     meta = {"amount_usd": df["amount_paid_usd"].to_numpy(),
             "timestamp": df["timestamp"].to_numpy()}

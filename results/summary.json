@@ -195,7 +195,7 @@
   {
     "dataset": "elliptic",
     "variant": null,
-    "experiment": "r1_elliptic_agg",
+    "experiment": "r1_elliptic",
     "label": "LR (local + agg)",
     "n_seeds": 1,
     "test_pr_auc": {
@@ -218,7 +218,7 @@
   {
     "dataset": "elliptic",
     "variant": null,
-    "experiment": "r1_elliptic_agg",
+    "experiment": "r1_elliptic",
     "label": "XGB (local + agg)",
     "n_seeds": 5,
     "test_pr_auc": {
@@ -236,6 +236,300 @@
     "test_f1": {
       "mean": 0.7605159118809166,
       "std": 0.009265946956955975
+    }
+  },
+  {
+    "dataset": "elliptic",
+    "variant": null,
+    "experiment": "r1_elliptic",
+    "label": "XGB (local + our graph)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.7837401785103089,
+      "std": 0.0013441383420205871
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7366574330563249,
+      "std": 0.003166468734899767
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.6755309325946446,
+      "std": 0.005857341284267307
+    },
+    "test_f1": {
+      "mean": 0.7527640287143169,
+      "std": 0.013317060616790034
+    }
+  },
+  {
+    "dataset": "elliptic",
+    "variant": null,
+    "experiment": "r1_elliptic",
+    "label": "XGB (local + agg + our graph)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.7917483845458642,
+      "std": 0.0018768764514415267
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7379501385041551,
+      "std": 0.0028249415587771856
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.6862419205909511,
+      "std": 0.012813110809751909
+    },
+    "test_f1": {
+      "mean": 0.7591679450466076,
+      "std": 0.018696712612445338
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r1_ibm",
+    "label": "LR (tabular + graph)",
+    "n_seeds": 1,
+    "test_pr_auc": {
+      "mean": 0.01953590302698103,
+      "std": 0.0
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.30621172353455817,
+      "std": 0.0
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.0857392825896763,
+      "std": 0.0
+    },
+    "test_f1": {
+      "mean": 0.04390495867768595,
+      "std": 0.0
+    },
+    "test_cost_usd": {
+      "mean": 2934650.3817070657,
+      "std": 0.0
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r1_ibm",
+    "label": "XGB (graph only)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.30922441746776597,
+      "std": 0.006948805127603992
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.5930008748906387,
+      "std": 0.007328221029351522
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.44741907261592295,
+      "std": 0.0043779513571992204
+    },
+    "test_f1": {
+      "mean": 0.3832567339038319,
+      "std": 0.018164052209831624
+    },
+    "test_cost_usd": {
+      "mean": 3351968.390252169,
+      "std": 207910.86502753076
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r1_ibm",
+    "label": "XGB (tabular + graph)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.4976462489645181,
+      "std": 0.0017569570237448312
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.75748031496063,
+      "std": 0.0063668960275276255
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.5611548556430446,
+      "std": 0.006902216246129819
+    },
+    "test_f1": {
+      "mean": 0.5432474644307468,
+      "std": 0.011323816359026923
+    },
+    "test_cost_usd": {
+      "mean": 1532637.846351698,
+      "std": 33432.675487583336
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r1_ibm",
+    "label": "XGB (tabular + graph, 24h window)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.4219109740614228,
+      "std": 0.0026707023573917465
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.6918635170603674,
+      "std": 0.005053203526926885
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.4880139982502187,
+      "std": 0.0046426943697013565
+    },
+    "test_f1": {
+      "mean": 0.4833257090033971,
+      "std": 0.0022710257730042304
+    },
+    "test_cost_usd": {
+      "mean": 1718110.8295664724,
+      "std": 28779.35550910934
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r1_ibm",
+    "label": "XGB (tabular + graph, 168h window)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.5079913648288186,
+      "std": 0.0047672350242128365
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7361329833770779,
+      "std": 0.021348765782323084
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.5090113735783027,
+      "std": 0.023510966589562945
+    },
+    "test_f1": {
+      "mean": 0.5631166630072313,
+      "std": 0.012154579884956352
+    },
+    "test_cost_usd": {
+      "mean": 1791708.4962904055,
+      "std": 166715.63646312055
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r1_ibm",
+    "label": "XGB (tabular + graph, no cycle)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.4929184009063029,
+      "std": 0.0017250432211805002
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7529308836395451,
+      "std": 0.005089427671828168
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.558180227471566,
+      "std": 0.002653674696081029
+    },
+    "test_f1": {
+      "mean": 0.5350461454752777,
+      "std": 0.0025325840097568803
+    },
+    "test_cost_usd": {
+      "mean": 1525485.418694804,
+      "std": 40348.96586960553
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r1_ibm",
+    "label": "XGB (tabular + 1-hop graph only)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.4839851977349404,
+      "std": 0.0017737755369922033
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7543307086614174,
+      "std": 0.0037283072183136173
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.5515310586176728,
+      "std": 0.005089427671828171
+    },
+    "test_f1": {
+      "mean": 0.5271513851355119,
+      "std": 0.0015908105793742485
+    },
+    "test_cost_usd": {
+      "mean": 1529567.6036906578,
+      "std": 44841.37360411379
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "LI-Small",
+    "experiment": "r1_ibm_li",
+    "label": "XGB (tabular + graph)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.14531226464110125,
+      "std": 0.0030195356458360993
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.5689001264222503,
+      "std": 0.00932444445743908
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.24273072060682682,
+      "std": 0.010301668160537736
+    },
+    "test_f1": {
+      "mean": 0.20253147941681915,
+      "std": 0.010249324746818089
+    },
+    "test_cost_usd": {
+      "mean": 1982241.7400612421,
+      "std": 7795.4676507604945
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 4539201.380339462,
+      "std": 0.0
     }
   }
 ]

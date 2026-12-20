@@ -1,8 +1,0 @@
-# R1 (part 1): add Elliptic's 72 pre-aggregated neighbour features.
-name: r1_elliptic_agg
-dataset: elliptic
-data_root: data/raw/elliptic
-seeds: [0, 1, 2, 3, 4]
-runs:
-  - {model: lr, seeds: [0], features: all_no_ts, label: "LR (local + agg)"}
-  - {model: xgb, features: all_no_ts, label: "XGB (local + agg)"}

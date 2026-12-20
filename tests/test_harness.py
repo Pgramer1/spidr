@@ -83,3 +83,27 @@ def test_elliptic_and_ibm_end_to_end(workdir):
     md = report.main()
     assert "Elliptic" in md and "IBM AML (TEST)" in md and "Cost (USD)" in md
     assert "| xgb:all | 2 |" in (workdir / "README.md").read_text()
+
+
+def test_ibm_graph_features_end_to_end(workdir):
+    rng = np.random.default_rng(1)
+    (workdir / "ibm").mkdir()
+    _write_ibm(workdir / "ibm", rng)
+    (workdir / "g.yaml").write_text(
+        "name: g\ndataset: ibm_aml\nvariant: TEST\ndata_root: ibm\nseeds: [0]\nruns:\n"
+        "  - {model: xgb, features: tabular+graph@24h-cycle, params: {num_boost_round: 30}}\n"
+        "  - {model: lr, features: graph@24h}\n")
+    rows = run_config(workdir / "g.yaml")
+    assert len(rows) == 2
+    assert (workdir / "data/features/ibm_TEST_graph_24h.parquet").exists()
+    assert "cycle_len" not in rows[0].get("top_features", {})
+
+
+def test_parse_feature_spec():
+    from spidr.data.prepare import parse_feature_spec
+
+    assert parse_feature_spec("tabular") == (["tabular"], 72, [])
+    assert parse_feature_spec("tabular+graph@24h-cycle-pair") == (
+        ["tabular", "graph"], 24, ["cycle", "pair"])
+    with pytest.raises(ValueError):
+        parse_feature_spec("tabular+graph-nope")
