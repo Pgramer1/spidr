@@ -22,17 +22,16 @@ class Split:
         return {k: int(getattr(self, k).sum()) for k in ("train", "val", "test")}
 
 
-def elliptic_split(
-    time_step: np.ndarray, val_start: int = 30, test_start: int = 35
-) -> Split:
+def elliptic_split(time_step: np.ndarray, val_start: int = 30, test_start: int = 35) -> Split:
     """Standard Weber et al. split: steps 1-34 train, 35-49 test.
 
     Validation (for thresholds / early stopping) is carved from the end of the
     training range: steps ``val_start``..``test_start-1``.
     """
     ts = np.asarray(time_step)
-    return Split(train=ts < val_start, val=(ts >= val_start) & (ts < test_start),
-                 test=ts >= test_start)
+    return Split(
+        train=ts < val_start, val=(ts >= val_start) & (ts < test_start), test=ts >= test_start
+    )
 
 
 def chronological_split(

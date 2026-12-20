@@ -24,8 +24,9 @@ def _adjacency(edge_index: np.ndarray, n: int) -> sp.csr_matrix:
     return sp.csr_matrix((np.ones(len(src)), (src, dst)), shape=(n, n))
 
 
-def pagerank(A: sp.csr_matrix, damping: float = 0.85, tol: float = 1e-10,
-             max_iter: int = 200) -> np.ndarray:
+def pagerank(
+    A: sp.csr_matrix, damping: float = 0.85, tol: float = 1e-10, max_iter: int = 200
+) -> np.ndarray:
     n = A.shape[0]
     out_deg = np.asarray(A.sum(axis=1)).ravel()
     inv = np.divide(1.0, out_deg, out=np.zeros(n), where=out_deg > 0)
@@ -47,14 +48,21 @@ def structural_features(edge_index: np.ndarray, n: int) -> np.ndarray:
     return np.column_stack([in_deg, out_deg, pagerank(A) * n]).astype(np.float32)
 
 
-def first_stage_scores(X: np.ndarray, y: np.ndarray, time_step: np.ndarray,
-                       train: np.ndarray, val: np.ndarray, n_folds: int = 5,
-                       seed: int = 0) -> np.ndarray:
+def first_stage_scores(
+    X: np.ndarray,
+    y: np.ndarray,
+    time_step: np.ndarray,
+    train: np.ndarray,
+    val: np.ndarray,
+    n_folds: int = 5,
+    seed: int = 0,
+) -> np.ndarray:
     """Leak-free first-stage scores for every node (see module docstring)."""
     lab_train = train & (y >= 0)
     params = {"num_boost_round": 400, "early_stopping_rounds": 50}
-    full = XGB(seed=seed, **params).fit(X[lab_train], y[lab_train], X[val & (y >= 0)],
-                                        y[val & (y >= 0)])
+    full = XGB(seed=seed, **params).fit(
+        X[lab_train], y[lab_train], X[val & (y >= 0)], y[val & (y >= 0)]
+    )
     scores = full.predict(X)
     steps = np.unique(time_step[train])
     for k, fold_steps in enumerate(np.array_split(steps, n_folds)):

@@ -1,0 +1,10 @@
+# Controls for R2 on Elliptic: same network without message passing (MLP), and a
+# GraphSAGE-embedding + XGBoost hybrid.
+name: r2_elliptic_controls
+dataset: elliptic
+data_root: data/raw/elliptic
+seeds: [0, 1, 2, 3, 4]
+runs:
+  - {model: mlp, features: local_no_ts, label: "MLP, no graph (local)"}
+  - {model: sage_xgb, features: local_no_ts, label: "GraphSAGE emb + XGB (local)"}
+  - {model: sage_xgb, features: all_no_ts, label: "GraphSAGE emb + XGB (local + agg)"}

@@ -28,8 +28,10 @@ def _write_elliptic(root, rng, n_per_step=40):
 
 
 def _write_ibm(root, rng, n=1500):
-    header = ("Timestamp,From Bank,Account,To Bank,Account,Amount Received,Receiving Currency,"
-              "Amount Paid,Payment Currency,Payment Format,Is Laundering")
+    header = (
+        "Timestamp,From Bank,Account,To Bank,Account,Amount Received,Receiving Currency,"
+        "Amount Paid,Payment Currency,Payment Format,Is Laundering"
+    )
     rows = [header]
     for i in range(n):
         lab = int(rng.random() < 0.1)
@@ -37,9 +39,11 @@ def _write_ibm(root, rng, n=1500):
         cur, fmt = ("Euro", "ACH") if lab else ("US Dollar", rng.choice(["Cheque", "Wire"]))
         minute = i // 3
         ts = f"2022/09/{1 + minute // 1440:02d} {(minute // 60) % 24:02d}:{minute % 60:02d}"
-        rows.append(f"{ts},{rng.integers(1, 20):03d},A{rng.integers(0, 300):04X},"
-                    f"{rng.integers(1, 20):03d},A{rng.integers(0, 300):04X},"
-                    f"{amt},{cur},{amt},{cur},{fmt},{lab}")
+        rows.append(
+            f"{ts},{rng.integers(1, 20):03d},A{rng.integers(0, 300):04X},"
+            f"{rng.integers(1, 20):03d},A{rng.integers(0, 300):04X},"
+            f"{amt},{cur},{amt},{cur},{fmt},{lab}"
+        )
     # one cross-currency pair each way so every currency gets a USD rate
     rows.append("2022/09/01 00:00,001,X1,002,X2,92.00,Euro,100.00,US Dollar,Wire,0")
     rows.append("2022/09/01 00:00,002,X2,001,X1,110.00,US Dollar,100.00,Euro,Wire,0")
@@ -62,10 +66,12 @@ def test_elliptic_and_ibm_end_to_end(workdir):
     (workdir / "e.yaml").write_text(
         "name: e\ndataset: elliptic\ndata_root: ell\nseeds: [0, 1]\nruns:\n"
         "  - {model: lr, features: local_no_ts}\n"
-        "  - {model: xgb, features: all, params: {num_boost_round: 50}}\n")
+        "  - {model: xgb, features: all, params: {num_boost_round: 50}}\n"
+    )
     (workdir / "i.yaml").write_text(
         "name: i\ndataset: ibm_aml\nvariant: TEST\ndata_root: ibm\nseeds: [0]\nruns:\n"
-        "  - {model: xgb, features: tabular, params: {num_boost_round: 50}}\n")
+        "  - {model: xgb, features: tabular, params: {num_boost_round: 50}}\n"
+    )
 
     e_rows = run_config(workdir / "e.yaml")
     assert len(e_rows) == 4
@@ -92,7 +98,8 @@ def test_ibm_graph_features_end_to_end(workdir):
     (workdir / "g.yaml").write_text(
         "name: g\ndataset: ibm_aml\nvariant: TEST\ndata_root: ibm\nseeds: [0]\nruns:\n"
         "  - {model: xgb, features: tabular+graph@24h-cycle, params: {num_boost_round: 30}}\n"
-        "  - {model: lr, features: graph@24h}\n")
+        "  - {model: lr, features: graph@24h}\n"
+    )
     rows = run_config(workdir / "g.yaml")
     assert len(rows) == 2
     assert (workdir / "data/features/ibm_TEST_graph_24h.parquet").exists()
@@ -104,6 +111,9 @@ def test_parse_feature_spec():
 
     assert parse_feature_spec("tabular") == (["tabular"], 72, [])
     assert parse_feature_spec("tabular+graph@24h-cycle-pair") == (
-        ["tabular", "graph"], 24, ["cycle", "pair"])
+        ["tabular", "graph"],
+        24,
+        ["cycle", "pair"],
+    )
     with pytest.raises(ValueError):
         parse_feature_spec("tabular+graph-nope")

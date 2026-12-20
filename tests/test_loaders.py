@@ -75,12 +75,15 @@ def test_load_elliptic(tmp_path):
     rng = np.random.default_rng(0)
     ids = [101, 102, 103, 104]
     steps = [1, 1, 2, 2]
-    rows = [[i, t, *rng.normal(size=N_LOCAL + N_AGG).round(4)]
-            for i, t in zip(ids, steps, strict=True)]
+    rows = [
+        [i, t, *rng.normal(size=N_LOCAL + N_AGG).round(4)] for i, t in zip(ids, steps, strict=True)
+    ]
     (tmp_path / "elliptic_txs_features.csv").write_text(
-        "\n".join(",".join(map(str, r)) for r in rows) + "\n")
+        "\n".join(",".join(map(str, r)) for r in rows) + "\n"
+    )
     (tmp_path / "elliptic_txs_classes.csv").write_text(
-        "txId,class\n101,1\n102,2\n103,unknown\n104,2\n")
+        "txId,class\n101,1\n102,2\n103,unknown\n104,2\n"
+    )
     (tmp_path / "elliptic_txs_edgelist.csv").write_text("txId1,txId2\n101,102\n103,104\n")
 
     d = load_elliptic(tmp_path)

@@ -1,0 +1,11 @@
+# R2 follow-ups on IBM AML: (1) convergence check with a longer budget,
+# (2) does message passing add anything on top of the R1 online graph features?
+name: r2_ibm_extra
+dataset: ibm_aml
+variant: HI-Small
+data_root: data/raw/ibm_aml
+runs:
+  - {model: edge_gnn, seeds: [0], features: tabular, params: {max_epochs: 30, patience: 5},
+     label: "Edge GNN (tabular, 30-epoch budget)"}
+  - {model: edge_gnn, seeds: [0, 1], features: tabular+graph, params: {max_epochs: 15, patience: 4},
+     label: "Edge GNN (tabular + R1 graph edge features)"}

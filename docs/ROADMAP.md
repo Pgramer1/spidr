@@ -73,7 +73,7 @@ Feature specs live in [`docs/features/`](features/). Status key: ⬜ not started
 | 01 | [Data loading, evaluation harness, cost metric](features/01-data-and-evaluation.md) | 1–3 | ✅ |
 | 02 | [Tabular baselines (LR + XGBoost)](features/02-tabular-baselines.md) | 3–5 | ✅ |
 | 03 | [Online graph feature engine + R1](features/03-online-graph-features.md) | 6–9 | ✅ |
-| 04 | [R2 static GNNs](features/04-static-gnn.md) | 8–10 | ⬜ |
+| 04 | [R2 static GNNs](features/04-static-gnn.md) | 8–10 | ✅ |
 | 05 | [R3 temporal GNN (TGN)](features/05-temporal-gnn.md) | 11–13 | ⬜ |
 | 06 | [Synthetic ring injector + ring-level evaluation](features/06-ring-injector.md) | 12–14 | ⬜ |
 | 11 | [Robustness experiments](features/11-robustness-and-monitoring.md) (offline part) | 14–15 | ⬜ |

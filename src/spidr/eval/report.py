@@ -15,9 +15,14 @@ from pathlib import Path
 
 import numpy as np
 
-METRICS = [("test_pr_auc", "PR-AUC"), ("test_recall@fpr0.01", "R@1%FPR"),
-           ("test_recall@fpr0.001", "R@0.1%FPR"), ("test_f1", "F1"),
-           ("test_cost_usd", "Cost (USD)"), ("test_cost_flag_none_usd", "Cost, no alerts")]
+METRICS = [
+    ("test_pr_auc", "PR-AUC"),
+    ("test_recall@fpr0.01", "R@1%FPR"),
+    ("test_recall@fpr0.001", "R@0.1%FPR"),
+    ("test_f1", "F1"),
+    ("test_cost_usd", "Cost (USD)"),
+    ("test_cost_flag_none_usd", "Cost, no alerts"),
+]
 DATASET_NAMES = {"elliptic": "Elliptic", "ibm_aml": "IBM AML"}
 
 
@@ -34,8 +39,13 @@ def aggregate(rows: list[dict]) -> list[dict]:
         groups[(r["dataset"], r.get("variant"), r["experiment"], r["label"])].append(r)
     out = []
     for (dataset, variant, experiment, label), rs in groups.items():
-        agg = {"dataset": dataset, "variant": variant, "experiment": experiment,
-               "label": label, "n_seeds": len(rs)}
+        agg = {
+            "dataset": dataset,
+            "variant": variant,
+            "experiment": experiment,
+            "label": label,
+            "n_seeds": len(rs),
+        }
         for key, _ in METRICS:
             vals = [r[key] for r in rs if r.get(key) is not None]
             if vals:
@@ -60,12 +70,18 @@ def to_markdown(aggs: list[dict]) -> str:
         rows = [a for a in aggs if a["dataset"] == dataset and (a.get("variant") or "") == variant]
         cols = [(k, n) for k, n in METRICS if any(k in a for a in rows)]
         title = DATASET_NAMES.get(dataset, dataset) + (f" ({variant})" if variant else "")
-        lines = [f"**{title}**, test split (mean ± std over seeds)", "",
-                 "| Model | Seeds | " + " | ".join(n for _, n in cols) + " |",
-                 "|---|---|" + "---|" * len(cols)]
+        lines = [
+            f"**{title}**, test split (mean ± std over seeds)",
+            "",
+            "| Model | Seeds | " + " | ".join(n for _, n in cols) + " |",
+            "|---|---|" + "---|" * len(cols),
+        ]
         for a in rows:
-            lines.append(f"| {a['label']} | {a['n_seeds']} | "
-                         + " | ".join(_fmt(a.get(k), k) for k, _ in cols) + " |")
+            lines.append(
+                f"| {a['label']} | {a['n_seeds']} | "
+                + " | ".join(_fmt(a.get(k), k) for k, _ in cols)
+                + " |"
+            )
         parts.append("\n".join(lines))
     return "\n\n".join(parts)
 
@@ -74,8 +90,9 @@ def update_readme(markdown: str, readme: str | Path = "README.md") -> None:
     p = Path(readme)
     text = p.read_text(encoding="utf-8")
     block = f"<!-- results:start -->\n{markdown}\n<!-- results:end -->"
-    new, n = re.subn(r"<!-- results:start -->.*?<!-- results:end -->", lambda _: block, text,
-                     flags=re.S)
+    new, n = re.subn(
+        r"<!-- results:start -->.*?<!-- results:end -->", lambda _: block, text, flags=re.S
+    )
     if n != 1:
         raise ValueError("README needs exactly one results:start/end block")
     p.write_text(new, encoding="utf-8")

@@ -52,13 +52,27 @@ def prepare_elliptic(root: str | Path, features: str) -> Prepared:
         X, names = X[:, 1:], names[1:]
     if extra == "graph":
         full_split = elliptic_split(d.time_step)
-        scores = eg.first_stage_scores(d.x_local[:, 1:], d.y, d.time_step, full_split.train,
-                                       full_split.val)
-        X = np.hstack([X, eg.structural_features(d.edge_index, len(d.y)),
-                       eg.neighbour_risk(d.edge_index, scores)])
+        scores = eg.first_stage_scores(
+            d.x_local[:, 1:], d.y, d.time_step, full_split.train, full_split.val
+        )
+        X = np.hstack(
+            [
+                X,
+                eg.structural_features(d.edge_index, len(d.y)),
+                eg.neighbour_risk(d.edge_index, scores),
+            ]
+        )
         names = names + eg.STRUCT_NAMES + eg.RISK_NAMES
     ts = d.time_step[lab]
-    return Prepared(X[lab], d.y[lab], elliptic_split(ts), names, {"time_step": ts})
+    node_sp = elliptic_split(d.time_step)
+    meta = {
+        "time_step": ts,
+        "X_nodes": X,
+        "edge_index": d.edge_index,
+        "node_rows": np.nonzero(lab)[0],
+        "node_split": np.select([node_sp.train, node_sp.val], [0, 1], 2),
+    }
+    return Prepared(X[lab], d.y[lab], elliptic_split(ts), names, meta)
 
 
 def tail_start(timestamps: pl.Series, min_share_of_median: float = 0.01):
@@ -79,8 +93,9 @@ def tail_start(timestamps: pl.Series, min_share_of_median: float = 0.01):
     return days[timestamps.name][i]
 
 
-def load_ibm_frame(root: str | Path, variant: str, cache_dir: str | Path = "data/features"
-                   ) -> pl.DataFrame:
+def load_ibm_frame(
+    root: str | Path, variant: str, cache_dir: str | Path = "data/features"
+) -> pl.DataFrame:
     """Transfers with USD amounts (rates fit on train), attempts and a ``split`` label.
 
     ``split`` is train / val / test (chronological 60/20/20) or ``tail`` for the
@@ -114,20 +129,22 @@ def account_ids(df: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     """Dense integer ids for the src / dst account keys."""
     acc = pl.concat([df["src"], df["dst"]]).unique().sort()
     ids = pl.Series(np.arange(acc.len(), dtype=np.int64))
-    return (df["src"].replace_strict(acc, ids).to_numpy(),
-            df["dst"].replace_strict(acc, ids).to_numpy())
+    return (
+        df["src"].replace_strict(acc, ids).to_numpy(),
+        df["dst"].replace_strict(acc, ids).to_numpy(),
+    )
 
 
-def load_graph_features(df: pl.DataFrame, variant: str, window_h: int,
-                        cache_dir: str | Path = "data/features") -> pl.DataFrame:
+def load_graph_features(
+    df: pl.DataFrame, variant: str, window_h: int, cache_dir: str | Path = "data/features"
+) -> pl.DataFrame:
     """Online graph features for every transfer (replayed in time order), cached on disk."""
     cache = Path(cache_dir) / f"ibm_{variant}_graph_{window_h}h.parquet"
     if cache.exists():
         return pl.read_parquet(cache)
     src, dst = account_ids(df)
     ts = df["timestamp"].dt.epoch("s").to_numpy()
-    X = replay(ts, src, dst, df["amount_paid_usd"].to_numpy(), window_h * 3600,
-               log_every=1_000_000)
+    X = replay(ts, src, dst, df["amount_paid_usd"].to_numpy(), window_h * 3600, log_every=1_000_000)
     out = pl.DataFrame(X, schema=FEATURES).with_columns(txn_id=df["txn_id"])
     cache.parent.mkdir(parents=True, exist_ok=True)
     out.write_parquet(cache)
@@ -162,16 +179,28 @@ def prepare_ibm(root: str | Path, variant: str, features: str) -> Prepared:
         frames.append(g.drop(dropped))
     feats = pl.concat(frames, how="horizontal")
     s = df["split"].to_numpy()
-    meta = {"amount_usd": df["amount_paid_usd"].to_numpy(),
-            "timestamp": df["timestamp"].to_numpy()}
+    src, dst = account_ids(df)
+    meta = {
+        "amount_usd": df["amount_paid_usd"].to_numpy(),
+        "timestamp": df["timestamp"].to_numpy(),
+        "ts": df["timestamp"].dt.epoch("s").to_numpy(),
+        "src": src,
+        "dst": dst,
+    }
     if "attempt_id" in df.columns:
         meta["attempt_id"] = df["attempt_id"].fill_null(-1).to_numpy()
-    return Prepared(feats.to_numpy().astype(np.float32), df["is_laundering"].to_numpy(),
-                    Split(s == "train", s == "val", s == "test"), feats.columns, meta)
+    return Prepared(
+        feats.to_numpy().astype(np.float32),
+        df["is_laundering"].to_numpy(),
+        Split(s == "train", s == "val", s == "test"),
+        feats.columns,
+        meta,
+    )
 
 
-def prepare(dataset: str, features: str, data_root: str | Path, variant: str = "HI-Small"
-            ) -> Prepared:
+def prepare(
+    dataset: str, features: str, data_root: str | Path, variant: str = "HI-Small"
+) -> Prepared:
     if dataset == "elliptic":
         return prepare_elliptic(data_root, features)
     if dataset == "ibm_aml":

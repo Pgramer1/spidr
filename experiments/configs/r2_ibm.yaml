@@ -1,0 +1,9 @@
+# R2 on IBM AML: causal GINe-style edge GNN (reverse MP, edge updates, recency neighbour
+# sampling k1=20/k2=10, 72h window, 15-min chunks). Edge inputs = the tabular features.
+name: r2_ibm
+dataset: ibm_aml
+variant: HI-Small
+data_root: data/raw/ibm_aml
+seeds: [0, 1, 2]
+runs:
+  - {model: edge_gnn, features: tabular, label: "Edge GNN (tabular edge features)"}

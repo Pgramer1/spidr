@@ -13,7 +13,7 @@ Before starting a feature, read its spec. When you finish one, tick its acceptan
 
 ```bash
 uv sync                      # core deps (Windows or WSL)
-uv sync --extra gnn          # torch + PyG: install in WSL2 with CUDA only
+uv sync --extra gnn          # torch (CUDA 12.8 wheels) + PyG core; works natively on Windows
 uv sync --extra stream       # kafka client, redis, fastapi
 uv run pytest                # all tests use tiny fixtures; no datasets needed
 uv run pytest -m "not slow"  # skip Docker/integration tests
@@ -73,7 +73,7 @@ bench/  scripts/  experiments/configs/  results/  reports/  tests/
 ## Environment notes
 
 - The dev machine runs Windows 11 with WSL2 (Ubuntu 24.04), Docker Desktop and an RTX 4060 Laptop GPU (8 GB).
-- GNN and TGN work runs in WSL2. Core data, XGBoost and tests run on Windows or WSL.
+- Everything, GNNs included, runs natively on Windows: torch cu128 + PyG core, no compiled PyG extensions. WSL2 is only needed if pyg-lib becomes necessary (e.g. for TGN sampling).
 - XGBoost uses `device="cuda"` when available and falls back to CPU.
 
 ## Git

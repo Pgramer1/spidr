@@ -19,19 +19,42 @@ from pathlib import Path
 import polars as pl
 
 TRANS_COLUMNS = [
-    "timestamp", "from_bank", "from_account", "to_bank", "to_account",
-    "amount_received", "receiving_currency", "amount_paid", "payment_currency",
-    "payment_format", "is_laundering",
+    "timestamp",
+    "from_bank",
+    "from_account",
+    "to_bank",
+    "to_account",
+    "amount_received",
+    "receiving_currency",
+    "amount_paid",
+    "payment_currency",
+    "payment_format",
+    "is_laundering",
 ]
 _SCHEMA = {
-    "timestamp": pl.Utf8, "from_bank": pl.Utf8, "from_account": pl.Utf8,
-    "to_bank": pl.Utf8, "to_account": pl.Utf8, "amount_received": pl.Float64,
-    "receiving_currency": pl.Utf8, "amount_paid": pl.Float64,
-    "payment_currency": pl.Utf8, "payment_format": pl.Utf8, "is_laundering": pl.Int8,
+    "timestamp": pl.Utf8,
+    "from_bank": pl.Utf8,
+    "from_account": pl.Utf8,
+    "to_bank": pl.Utf8,
+    "to_account": pl.Utf8,
+    "amount_received": pl.Float64,
+    "receiving_currency": pl.Utf8,
+    "amount_paid": pl.Float64,
+    "payment_currency": pl.Utf8,
+    "payment_format": pl.Utf8,
+    "is_laundering": pl.Int8,
 }
 # Columns that identify one transfer, used to join pattern rows to transactions.
-MATCH_KEY = ["timestamp", "from_bank", "from_account", "to_bank", "to_account",
-             "amount_paid", "payment_currency", "payment_format"]
+MATCH_KEY = [
+    "timestamp",
+    "from_bank",
+    "from_account",
+    "to_bank",
+    "to_account",
+    "amount_paid",
+    "payment_currency",
+    "payment_format",
+]
 USD = "US Dollar"
 
 
@@ -51,8 +74,9 @@ def _normalise(df: pl.DataFrame) -> pl.DataFrame:
 
 
 def _read_rows(source, has_header: bool) -> pl.DataFrame:
-    return pl.read_csv(source, has_header=has_header, new_columns=TRANS_COLUMNS,
-                       schema_overrides=_SCHEMA)
+    return pl.read_csv(
+        source, has_header=has_header, new_columns=TRANS_COLUMNS, schema_overrides=_SCHEMA
+    )
 
 
 def load_transactions(root: str | Path, variant: str = "HI-Small") -> pl.DataFrame:
@@ -73,14 +97,21 @@ def estimate_usd_rates(df: pl.DataFrame) -> dict[str, float]:
     Uses transfers paid in USD and received in currency C (rate = received/paid),
     plus those paid in C and received in USD (rate = paid/received).
     """
-    a = df.filter((pl.col("payment_currency") == USD) & (pl.col("receiving_currency") != USD)
-                  & (pl.col("amount_paid") > 0)).select(
+    a = df.filter(
+        (pl.col("payment_currency") == USD)
+        & (pl.col("receiving_currency") != USD)
+        & (pl.col("amount_paid") > 0)
+    ).select(
         currency=pl.col("receiving_currency"),
-        rate=pl.col("amount_received") / pl.col("amount_paid"))
-    b = df.filter((pl.col("receiving_currency") == USD) & (pl.col("payment_currency") != USD)
-                  & (pl.col("amount_received") > 0)).select(
-        currency=pl.col("payment_currency"),
-        rate=pl.col("amount_paid") / pl.col("amount_received"))
+        rate=pl.col("amount_received") / pl.col("amount_paid"),
+    )
+    b = df.filter(
+        (pl.col("receiving_currency") == USD)
+        & (pl.col("payment_currency") != USD)
+        & (pl.col("amount_received") > 0)
+    ).select(
+        currency=pl.col("payment_currency"), rate=pl.col("amount_paid") / pl.col("amount_received")
+    )
     med = pl.concat([a, b]).group_by("currency").agg(pl.col("rate").median())
     rates = dict(zip(med["currency"].to_list(), med["rate"].to_list(), strict=True))
     rates[USD] = 1.0
@@ -105,8 +136,8 @@ def add_usd_amounts(df: pl.DataFrame, rates: dict[str, float] | None = None) -> 
 @dataclass
 class Attempt:
     attempt_id: int
-    pattern: str        # e.g. FAN-OUT, CYCLE, SCATTER-GATHER
-    detail: str         # e.g. "Max 16-degree Fan-Out"
+    pattern: str  # e.g. FAN-OUT, CYCLE, SCATTER-GATHER
+    detail: str  # e.g. "Max 16-degree Fan-Out"
     rows: list[str]
 
 
@@ -149,6 +180,9 @@ def attach_attempts(trans: pl.DataFrame, attempts: list[Attempt]) -> pl.DataFram
 
     If one transfer appears in several attempts, the first attempt wins.
     """
-    att = (attempts_frame(attempts).select([*MATCH_KEY, "attempt_id", "pattern"])
-           .unique(subset=MATCH_KEY, keep="first", maintain_order=True))
+    att = (
+        attempts_frame(attempts)
+        .select([*MATCH_KEY, "attempt_id", "pattern"])
+        .unique(subset=MATCH_KEY, keep="first", maintain_order=True)
+    )
     return trans.join(att, on=MATCH_KEY, how="left", coalesce=True).sort("txn_id")

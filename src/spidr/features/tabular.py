@@ -16,11 +16,13 @@ def ibm_tabular_features(df: pl.DataFrame, currencies: list[str]) -> pl.DataFram
     exprs = [
         pl.col("amount_paid_usd").log1p().alias("log_amount_paid_usd"),
         pl.col("amount_received_usd").log1p().alias("log_amount_received_usd"),
-        (pl.col("amount_received_usd") / pl.col("amount_paid_usd").clip(lower_bound=1e-9))
-        .alias("usd_received_over_paid"),
+        (pl.col("amount_received_usd") / pl.col("amount_paid_usd").clip(lower_bound=1e-9)).alias(
+            "usd_received_over_paid"
+        ),
         ((pl.col("amount_paid") % 1) == 0).cast(pl.Int8).alias("whole_amount"),
         ((pl.col("amount_paid") % 100) == 0).cast(pl.Int8).alias("round_100"),
-        (pl.col("payment_currency") == pl.col("receiving_currency")).cast(pl.Int8)
+        (pl.col("payment_currency") == pl.col("receiving_currency"))
+        .cast(pl.Int8)
         .alias("same_currency"),
         (pl.col("src") == pl.col("dst")).cast(pl.Int8).alias("self_transfer"),
         (pl.col("from_bank") == pl.col("to_bank")).cast(pl.Int8).alias("same_bank"),
@@ -28,10 +30,11 @@ def ibm_tabular_features(df: pl.DataFrame, currencies: list[str]) -> pl.DataFram
         # simulation's schedule rather than behaviour.
         pl.col("timestamp").dt.hour().cast(pl.Int8).alias("hour"),
     ]
-    exprs += [(pl.col("payment_format") == f).cast(pl.Int8).alias(f"fmt_{f}")
-              for f in PAYMENT_FORMATS]
-    exprs += [(pl.col("payment_currency") == c).cast(pl.Int8).alias(f"pay_{c}")
-              for c in currencies]
-    exprs += [(pl.col("receiving_currency") == c).cast(pl.Int8).alias(f"recv_{c}")
-              for c in currencies]
+    exprs += [
+        (pl.col("payment_format") == f).cast(pl.Int8).alias(f"fmt_{f}") for f in PAYMENT_FORMATS
+    ]
+    exprs += [(pl.col("payment_currency") == c).cast(pl.Int8).alias(f"pay_{c}") for c in currencies]
+    exprs += [
+        (pl.col("receiving_currency") == c).cast(pl.Int8).alias(f"recv_{c}") for c in currencies
+    ]
     return df.select(exprs)

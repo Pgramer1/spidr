@@ -2,6 +2,72 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-20 · Phase 3: static GNNs, R2 (feature 04 ✅)
+
+**Setup**
+- torch 2.11 + cu128 and PyG 2.8 core run natively on Windows on the RTX 4060. WSL2 isn't needed.
+- **Elliptic:** full-batch GraphSAGE and GAT on the undirected graph, 2 layers, hidden 128, with a jumping-knowledge readout. Unlabeled nodes take part in message passing but not in the loss. Early stopping on val PR-AUC.
+- **IBM AML:** a GINe-style edge GNN (reverse message passing, edge updates), run **causally**:
+  - Transfers in each 15-minute chunk are scored from embeddings built only on the preceding 72h window.
+  - A test proves that perturbing later transfers leaves earlier scores unchanged.
+- **Neighbour sampling was required.** The exact 2-hop neighbourhood of one chunk's endpoints had a median of 480k edges, because of hub accounts. That meant 930 ms per chunk and an out-of-memory error at 8 GB.
+  - The fix: keep the 20 most recent incident edges per endpoint and 10 per 1-hop neighbour, and feed the true window degrees in as node features.
+  - Result: 178 ms per chunk, about 90 s per epoch, 5.2 GB peak.
+
+**Elliptic (test, 5 seeds)**
+
+| Model | PR-AUC | R@1%FPR | R@0.1%FPR | F1 |
+|---|---|---|---|---|
+| XGB local (R0) | 0.776 ± 0.003 | 0.710 | 0.633 | 0.751 |
+| MLP, no graph (local) | 0.417 ± 0.099 | 0.663 | 0.351 | 0.582 |
+| GraphSAGE (local) | 0.606 ± 0.027 | 0.525 | 0.230 | 0.571 |
+| GAT (local) | 0.609 ± 0.072 | 0.582 | 0.183 | 0.627 |
+| GraphSAGE (local + agg) | 0.421 ± 0.066 | 0.414 | 0.113 | 0.517 |
+| GAT (local + agg) | 0.362 ± 0.027 | 0.348 | 0.050 | 0.477 |
+| GraphSAGE emb + XGB (local) | 0.581 ± 0.015 | 0.531 | 0.286 | 0.546 |
+
+- **Negative result: GNNs lose clearly to XGBoost on Elliptic** (0.61 vs 0.78 PR-AUC). This matches the original Elliptic paper, where random forest on node features beat GCN.
+- Message passing does help *neural* models: GraphSAGE gets 0.606 against 0.417 for an identical MLP without the graph. It just doesn't close the gap to trees.
+- Neural models are unstable here. Seed std reaches 0.07–0.10, because early stopping relies on a small val set (3.5k labeled nodes, steps 30–34) with a different illicit rate (16.8% vs 6.5% in test).
+- Adding the 72 aggregated features *hurts* the GNNs (0.42 / 0.36), most likely because of this overfitting and selection noise.
+- **The hybrid doesn't help either.** Appending SAGE embeddings to the local features drops XGB from 0.776 to 0.581. The embeddings are fit on train labels, so XGB leans on these over-optimistic train features. Trees on R1 features (0.792) stay the best Elliptic model.
+
+**IBM AML HI-Small (test)**
+
+| Model | Seeds | PR-AUC | R@1%FPR | R@0.1%FPR | F1 | Cost |
+|---|---|---|---|---|---|---|
+| XGB tabular + graph (R1) | 5 | **0.498 ± 0.002** | 0.757 | 0.561 | **0.543** | $1.53M |
+| Edge GNN, tabular edge features | 3 | 0.369 ± 0.010 | 0.714 | 0.469 | 0.440 | $1.73M |
+| Edge GNN, tabular, 30-epoch budget | 1 | 0.379 | 0.694 | 0.466 | 0.447 | $2.11M |
+| Edge GNN, tabular + R1 graph features | 2 | 0.486 ± 0.006 | **0.780** | **0.580** | 0.519 | **$1.47M** |
+
+- **The GNN learns real graph signal.** From raw transfer features it goes from 0.068 (R0 XGB) to 0.369 PR-AUC. That's still below what the hand-built online features give XGB (0.498).
+  - More epochs don't help: the 30-epoch run early-stopped at epoch 14 with test 0.379. So this is the capacity of the architecture under causal sampling, not under-training.
+- **Given the R1 features as edge inputs, the GNN roughly ties XGB.** PR-AUC is slightly lower (0.486 vs 0.498) and F1 is lower (0.519 vs 0.543), but recall at low FPR is higher (R@0.1% 0.580 vs 0.561) and cost is lower ($1.47M vs $1.53M), from 2 seeds.
+  - Message passing on top of good features adds little. The R1 ablations pointed the same way: multi-hop features were worth +0.014.
+- **Cost:**
+  - Training: 18–36 minutes per seed, against about 20 s for XGB.
+  - Batch inference on the test set: 17 µs per edge, about 17 ms per 1k edges, in 15-minute chunks with sampling on the GPU. A 400-round XGB takes 1.8 µs per edge.
+- **Decision:** XGBoost on online graph features stays the Tier-1 model. The edge GNN is a candidate for the async Tier-2 ring scorer, where tens of ms per batch is acceptable, but it has to beat the R1 model on ring recall (feature 08) to earn its place.
+
+**Comparison with published numbers.** The AMLworld paper (Altman et al., NeurIPS 2023 D&B, arXiv 2306.16424, Table 2) reports HI-Small minority F1 of:
+- GIN 28.7
+- GIN+EU 47.7
+- PNA 56.8
+- GFP + LightGBM 62.9
+- GFP + XGBoost 63.2
+
+These figures come from the arXiv HTML and should be checked against the PDF before being quoted externally. Our results are 54.3 for XGB + online graph features and 44.0 for the edge GNN. The setups differ in ways that make our task harder:
+- **Our GNN is strictly causal.** Their test graph contains *all* transactions, so message passing can use future edges.
+- **We exclude the laundering-heavy tail** (Sept 10 onward, where 59% of transfers are laundering).
+- **Our F1 threshold is fit on validation.** Theirs appears to be 0.5.
+- **They used 4 seeds; we used 3–5.**
+
+So the numbers aren't directly comparable. Our ranking (trees on graph features > edge GNN) agrees with theirs.
+
+**Changes of plan**
+- Dropped PNA, ego IDs and port numbering. Each epoch costs about 90 s under causal sampling, and the evidence says multi-hop structure is a small effect on this data, so the time goes to TGN and the streaming system instead.
+
 ## 2026-12-20 · Phase 2: online graph features + R1 (feature 03 ✅)
 
 **Engine**

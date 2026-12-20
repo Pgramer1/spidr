@@ -1,0 +1,10 @@
+# R2 on Elliptic: full-batch GraphSAGE / GAT (undirected), unlabeled nodes in message passing.
+name: r2_elliptic
+dataset: elliptic
+data_root: data/raw/elliptic
+seeds: [0, 1, 2, 3, 4]
+runs:
+  - {model: sage, features: local_no_ts, label: "GraphSAGE (local)"}
+  - {model: gat, features: local_no_ts, label: "GAT (local)"}
+  - {model: sage, features: all_no_ts, label: "GraphSAGE (local + agg)"}
+  - {model: gat, features: all_no_ts, label: "GAT (local + agg)"}

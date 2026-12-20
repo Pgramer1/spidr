@@ -21,12 +21,36 @@ CYCLE_MAX_HOPS = 3  # path v -> ... -> u of <= 3 hops, i.e. cycles of length <= 
 CYCLE_NODE_BUDGET = 500
 
 GROUPS: dict[str, list[str]] = {
-    "velocity": ["u_out_cnt_1h", "u_out_cnt_24h", "u_out_cnt_w", "v_in_cnt_1h", "v_in_cnt_24h",
-                 "v_in_cnt_w", "u_secs_since_out", "u_secs_since_in", "v_secs_since_in"],
-    "flow": ["u_out_sum_w", "u_in_sum_w", "v_in_sum_w", "v_out_sum_w", "u_out_sum_24h",
-             "v_in_sum_24h", "u_amt_rel", "u_passthrough", "v_passthrough"],
-    "counterparty": ["u_out_uniq", "u_in_uniq", "v_in_uniq", "v_out_uniq", "u_in_cnt_w",
-                     "v_out_cnt_w"],
+    "velocity": [
+        "u_out_cnt_1h",
+        "u_out_cnt_24h",
+        "u_out_cnt_w",
+        "v_in_cnt_1h",
+        "v_in_cnt_24h",
+        "v_in_cnt_w",
+        "u_secs_since_out",
+        "u_secs_since_in",
+        "v_secs_since_in",
+    ],
+    "flow": [
+        "u_out_sum_w",
+        "u_in_sum_w",
+        "v_in_sum_w",
+        "v_out_sum_w",
+        "u_out_sum_24h",
+        "v_in_sum_24h",
+        "u_amt_rel",
+        "u_passthrough",
+        "v_passthrough",
+    ],
+    "counterparty": [
+        "u_out_uniq",
+        "u_in_uniq",
+        "v_in_uniq",
+        "v_out_uniq",
+        "u_in_cnt_w",
+        "v_out_cnt_w",
+    ],
     "pair": ["pair_prev", "pair_reverse"],
     "twohop": ["u_src_in_sum", "v_dst_out_cnt"],
     "scatter_gather": ["sg_intermediaries"],
@@ -119,21 +143,38 @@ def featurize(state: GraphState, ts: int, u: int, v: int, a: float) -> tuple:
 
     return (
         # velocity
-        s1h.out_cnt.get(u, 0), s24h.out_cnt.get(u, 0), u_out_cnt,
-        s1h.in_cnt.get(v, 0), s24h.in_cnt.get(v, 0), v_in_cnt,
-        u_since_out, u_since_in, v_since_in,
+        s1h.out_cnt.get(u, 0),
+        s24h.out_cnt.get(u, 0),
+        u_out_cnt,
+        s1h.in_cnt.get(v, 0),
+        s24h.in_cnt.get(v, 0),
+        v_in_cnt,
+        u_since_out,
+        u_since_in,
+        v_since_in,
         # flow
-        _log(u_out_sum), _log(u_in_sum), _log(v_in_sum), _log(v_out_sum),
-        _log(s24h.out_sum.get(u, 0.0)), _log(s24h.in_sum.get(v, 0.0)),
+        _log(u_out_sum),
+        _log(u_in_sum),
+        _log(v_in_sum),
+        _log(v_out_sum),
+        _log(s24h.out_sum.get(u, 0.0)),
+        _log(s24h.in_sum.get(v, 0.0)),
         a / (u_out_sum / u_out_cnt) if u_out_cnt and u_out_sum > 0 else _nan,
         u_in_sum / (u_out_sum + a) if (u_out_sum + a) > 0 else 0.0,
         v_out_sum / (v_in_sum + a) if (v_in_sum + a) > 0 else 0.0,
         # counterparty
-        len(u_out), len(u_in), len(v_in), len(v_out), u_in_cnt, v_out_cnt,
+        len(u_out),
+        len(u_in),
+        len(v_in),
+        len(v_out),
+        u_in_cnt,
+        v_out_cnt,
         # pair
-        u_out.get(v, 0), v_out.get(u, 0),
+        u_out.get(v, 0),
+        v_out.get(u, 0),
         # twohop
-        _log(u_src_in), v_dst_out,
+        _log(u_src_in),
+        v_dst_out,
         # scatter_gather
         sg,
         # cycle
@@ -149,8 +190,14 @@ def process(state: GraphState, ts: int, u: int, v: int, a: float) -> tuple:
     return f
 
 
-def replay(ts: np.ndarray, src: np.ndarray, dst: np.ndarray, amt: np.ndarray,
-           window: int, log_every: int = 0) -> np.ndarray:
+def replay(
+    ts: np.ndarray,
+    src: np.ndarray,
+    dst: np.ndarray,
+    amt: np.ndarray,
+    window: int,
+    log_every: int = 0,
+) -> np.ndarray:
     """Stream every transfer through a fresh ``GraphState``. Inputs must be time-sorted."""
     n = len(ts)
     out = np.empty((n, len(FEATURES)), dtype=np.float32)
@@ -161,6 +208,9 @@ def replay(ts: np.ndarray, src: np.ndarray, dst: np.ndarray, amt: np.ndarray,
         out[i] = process(state, ts_l[i], src_l[i], dst_l[i], amt_l[i])
         if log_every and (i + 1) % log_every == 0:
             el = time.perf_counter() - t0
-            print(f"  replay {i + 1:,}/{n:,}  {(i + 1) / el:,.0f} txn/s  "
-                  f"window edges {state.n_edges():,}", flush=True)
+            print(
+                f"  replay {i + 1:,}/{n:,}  {(i + 1) / el:,.0f} txn/s  "
+                f"window edges {state.n_edges():,}",
+                flush=True,
+            )
     return out

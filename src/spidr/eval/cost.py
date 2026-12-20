@@ -47,7 +47,6 @@ class CostModel:
         cut = s_sorted[last_of_run][i - 1]
         return float(np.nextafter(cut, -np.inf))  # flag exactly scores >= cut
 
-
     def _arrays(self, y, scores, amounts):
         y, s, a = _arrays(y, scores, amounts)
         return y, s, np.minimum(a, self.loss_cap_usd)

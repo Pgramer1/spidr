@@ -22,11 +22,11 @@ N_AGG = 72
 
 @dataclass
 class EllipticData:
-    tx_id: np.ndarray       # (N,) original transaction ids
-    time_step: np.ndarray   # (N,) 1..49
-    x_local: np.ndarray     # (N, 94) time_step + 93 local features
-    x_agg: np.ndarray       # (N, 72) pre-aggregated 1-hop neighbour features
-    y: np.ndarray           # (N,) 1 illicit, 0 licit, -1 unknown
+    tx_id: np.ndarray  # (N,) original transaction ids
+    time_step: np.ndarray  # (N,) 1..49
+    x_local: np.ndarray  # (N, 94) time_step + 93 local features
+    x_agg: np.ndarray  # (N, 72) pre-aggregated 1-hop neighbour features
+    y: np.ndarray  # (N,) 1 illicit, 0 licit, -1 unknown
     edge_index: np.ndarray  # (2, E) int64, indices into the node arrays
 
     @property
@@ -40,8 +40,10 @@ class EllipticData:
     def __repr__(self) -> str:
         n_ill = int((self.y == 1).sum())
         n_lic = int((self.y == 0).sum())
-        return (f"EllipticData(nodes={len(self.tx_id)}, edges={self.edge_index.shape[1]}, "
-                f"illicit={n_ill}, licit={n_lic}, unknown={len(self.y) - n_ill - n_lic})")
+        return (
+            f"EllipticData(nodes={len(self.tx_id)}, edges={self.edge_index.shape[1]}, "
+            f"illicit={n_ill}, licit={n_lic}, unknown={len(self.y) - n_ill - n_lic})"
+        )
 
 
 def load_elliptic(root: str | Path) -> EllipticData:
@@ -58,8 +60,13 @@ def load_elliptic(root: str | Path) -> EllipticData:
 
     classes = pl.read_csv(root / "elliptic_txs_classes.csv", schema_overrides={"class": pl.Utf8})
     label_map = {"1": 1, "2": 0, "unknown": -1}
-    cls = dict(zip(classes["txId"].to_list(),
-                   (label_map[c] for c in classes["class"].to_list()), strict=True))
+    cls = dict(
+        zip(
+            classes["txId"].to_list(),
+            (label_map[c] for c in classes["class"].to_list()),
+            strict=True,
+        )
+    )
     y = np.array([cls.get(t, -1) for t in tx_id], dtype=np.int64)
 
     edges = pl.read_csv(root / "elliptic_txs_edgelist.csv").to_numpy().astype(np.int64)

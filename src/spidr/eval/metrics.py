@@ -146,8 +146,13 @@ def latency_summary(latencies_ms: Sequence[float]) -> dict[str, float]:
     if lat.size == 0:
         return {"n": 0}
     p50, p95, p99 = np.percentile(lat, [50, 95, 99])
-    return {"n": int(lat.size), "p50": float(p50), "p95": float(p95), "p99": float(p99),
-            "max": float(lat.max())}
+    return {
+        "n": int(lat.size),
+        "p50": float(p50),
+        "p95": float(p95),
+        "p99": float(p99),
+        "max": float(lat.max()),
+    }
 
 
 def summarize(y_val, s_val, y_test, s_test, fprs: Sequence[float] = (0.01, 0.001)) -> dict:

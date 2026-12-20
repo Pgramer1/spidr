@@ -26,8 +26,11 @@ def _reference(ts, src, dst, amt, i, window=WINDOW):
     t, u, v, a = int(ts[i]), int(src[i]), int(dst[i]), float(amt[i])
 
     def edges(win):
-        return [(int(ts[j]), int(src[j]), int(dst[j]), float(amt[j]))
-                for j in range(i) if ts[j] >= t - win]
+        return [
+            (int(ts[j]), int(src[j]), int(dst[j]), float(amt[j]))
+            for j in range(i)
+            if ts[j] >= t - win
+        ]
 
     E, E1, E24 = edges(window), edges(3600), edges(DAY)
 
@@ -70,20 +73,30 @@ def _reference(ts, src, dst, amt, i, window=WINDOW):
 
     log = math.log1p
     vals = {
-        "u_out_cnt_1h": cnt(E1, u, True), "u_out_cnt_24h": cnt(E24, u, True),
-        "u_out_cnt_w": u_out_cnt, "v_in_cnt_1h": cnt(E1, v, False),
-        "v_in_cnt_24h": cnt(E24, v, False), "v_in_cnt_w": cnt(E, v, False),
-        "u_secs_since_out": since(u, True), "u_secs_since_in": since(u, False),
+        "u_out_cnt_1h": cnt(E1, u, True),
+        "u_out_cnt_24h": cnt(E24, u, True),
+        "u_out_cnt_w": u_out_cnt,
+        "v_in_cnt_1h": cnt(E1, v, False),
+        "v_in_cnt_24h": cnt(E24, v, False),
+        "v_in_cnt_w": cnt(E, v, False),
+        "u_secs_since_out": since(u, True),
+        "u_secs_since_in": since(u, False),
         "v_secs_since_in": since(v, False),
-        "u_out_sum_w": log(u_out_sum), "u_in_sum_w": log(u_in_sum), "v_in_sum_w": log(v_in_sum),
-        "v_out_sum_w": log(v_out_sum), "u_out_sum_24h": log(tot(E24, u, True)),
+        "u_out_sum_w": log(u_out_sum),
+        "u_in_sum_w": log(u_in_sum),
+        "v_in_sum_w": log(v_in_sum),
+        "v_out_sum_w": log(v_out_sum),
+        "u_out_sum_24h": log(tot(E24, u, True)),
         "v_in_sum_24h": log(tot(E24, v, False)),
         "u_amt_rel": a / (u_out_sum / u_out_cnt) if u_out_cnt else float("nan"),
         "u_passthrough": u_in_sum / (u_out_sum + a),
         "v_passthrough": v_out_sum / (v_in_sum + a),
-        "u_out_uniq": len(cps(u, True)), "u_in_uniq": len(cps(u, False)),
-        "v_in_uniq": len(cps(v, False)), "v_out_uniq": len(cps(v, True)),
-        "u_in_cnt_w": cnt(E, u, False), "v_out_cnt_w": cnt(E, v, True),
+        "u_out_uniq": len(cps(u, True)),
+        "u_in_uniq": len(cps(u, False)),
+        "v_in_uniq": len(cps(v, False)),
+        "v_out_uniq": len(cps(v, True)),
+        "u_in_cnt_w": cnt(E, u, False),
+        "v_out_cnt_w": cnt(E, v, True),
         "pair_prev": sum(1 for e in E if e[1] == u and e[2] == v),
         "pair_reverse": sum(1 for e in E if e[1] == v and e[2] == u),
         "u_src_in_sum": log(sum(tot(E, x, False) for x in cps(u, False) if x != u)),
@@ -115,8 +128,13 @@ def test_replay_equals_event_by_event_processing():
     ts, src, dst, amt = _stream(n=300, seed=3)
     batch = replay(ts, src, dst, amt, WINDOW)
     state = GraphState(WINDOW)
-    online = np.array([process(state, int(t), int(u), int(v), float(a))
-                       for t, u, v, a in zip(ts, src, dst, amt, strict=True)], dtype=np.float32)
+    online = np.array(
+        [
+            process(state, int(t), int(u), int(v), float(a))
+            for t, u, v, a in zip(ts, src, dst, amt, strict=True)
+        ],
+        dtype=np.float32,
+    )
     assert np.array_equal(batch, online, equal_nan=True)
 
 
@@ -131,7 +149,7 @@ def test_no_lookahead():
     amt2[k:] = amt2[k:] * 10
     perturbed = replay(ts, src2, dst2, amt2, WINDOW)
     assert np.array_equal(base[:k], perturbed[:k], equal_nan=True)
-    assert not np.array_equal(base[k + 1:], perturbed[k + 1:], equal_nan=True)
+    assert not np.array_equal(base[k + 1 :], perturbed[k + 1 :], equal_nan=True)
 
 
 def test_memory_is_bounded_by_window():

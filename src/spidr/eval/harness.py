@@ -26,32 +26,49 @@ def evaluate_run(data: Prepared, model_name: str, params: dict, seed: int) -> di
     sp = data.split
     model = make_model(model_name, seed, params)
     t0 = time.perf_counter()
-    model.fit(data.X[sp.train], data.y[sp.train], data.X[sp.val], data.y[sp.val])
-    fit_s = time.perf_counter() - t0
-    s_val, s_test = model.predict(data.X[sp.val]), model.predict(data.X[sp.test])
+    if getattr(model, "needs_graph", False):
+        model.fit_graph(data)
+        fit_s = time.perf_counter() - t0
+        s_all = model.predict_graph(data)
+        s_val, s_test = s_all[sp.val], s_all[sp.test]
+    else:
+        model.fit(data.X[sp.train], data.y[sp.train], data.X[sp.val], data.y[sp.val])
+        fit_s = time.perf_counter() - t0
+        s_val, s_test = model.predict(data.X[sp.val]), model.predict(data.X[sp.test])
     y_val, y_test = data.y[sp.val], data.y[sp.test]
 
-    row: dict = {"seed": seed, "fit_seconds": round(fit_s, 2), **sp.sizes(),
-                 "test_prevalence": float(y_test.mean()),
-                 **summarize(y_val, s_val, y_test, s_test)}
+    row: dict = {
+        "seed": seed,
+        "fit_seconds": round(fit_s, 2),
+        **sp.sizes(),
+        "test_prevalence": float(y_test.mean()),
+        **summarize(y_val, s_val, y_test, s_test),
+    }
     if hasattr(model, "best_iteration"):
         row["best_iteration"] = model.best_iteration
+    if hasattr(model, "best_epoch"):
+        row["best_epoch"] = model.best_epoch
+    if getattr(model, "log", None):
+        row["train_log"] = model.log
     if getattr(model, "booster", None) is not None:  # top features by total gain
         gain = model.booster.get_score(importance_type="total_gain")
         top = sorted(gain.items(), key=lambda kv: -kv[1])[:15]
         total = sum(gain.values()) or 1.0
-        row["top_features"] = {data.feature_names[int(k[1:])]: round(v / total, 4)
-                               for k, v in top}
+        row["top_features"] = {data.feature_names[int(k[1:])]: round(v / total, 4) for k, v in top}
     if "amount_usd" in data.meta:
         a = data.meta["amount_usd"]
         cap = float(np.quantile(a[sp.train][data.y[sp.train] == 1], 0.9))
-        row.update(cost_summary(y_val, s_val, a[sp.val], y_test, s_test, a[sp.test],
-                                CostModel(loss_cap_usd=cap)))
+        row.update(
+            cost_summary(
+                y_val, s_val, a[sp.val], y_test, s_test, a[sp.test], CostModel(loss_cap_usd=cap)
+            )
+        )
     if "time_step" in data.meta:  # per-step F1 at the validation-chosen threshold
         t = best_f1_threshold(y_val, s_val)
         steps = data.meta["time_step"][sp.test]
-        row["test_f1_by_step"] = {int(k): minority_f1(y_test[steps == k], s_test[steps == k], t)
-                                  for k in np.unique(steps)}
+        row["test_f1_by_step"] = {
+            int(k): minority_f1(y_test[steps == k], s_test[steps == k], t) for k in np.unique(steps)
+        }
     return row
 
 
@@ -65,20 +82,28 @@ def run_config(path: str | Path, results_dir: str | Path = "results") -> list[di
         for spec in cfg["runs"]:
             feats = spec["features"]
             if feats not in cache:
-                cache[feats] = prepare(cfg["dataset"], feats, cfg["data_root"],
-                                       cfg.get("variant", "HI-Small"))
+                cache[feats] = prepare(
+                    cfg["dataset"], feats, cfg["data_root"], cfg.get("variant", "HI-Small")
+                )
             for seed in spec.get("seeds", cfg.get("seeds", [0])):
-                row = {"experiment": cfg["name"], "dataset": cfg["dataset"],
-                       "variant": cfg.get("variant"), "model": spec["model"],
-                       "label": spec.get("label", f"{spec['model']}:{feats}"),
-                       "features": feats,
-                       **evaluate_run(cache[feats], spec["model"], spec.get("params", {}), seed)}
+                row = {
+                    "experiment": cfg["name"],
+                    "dataset": cfg["dataset"],
+                    "variant": cfg.get("variant"),
+                    "model": spec["model"],
+                    "label": spec.get("label", f"{spec['model']}:{feats}"),
+                    "features": feats,
+                    **evaluate_run(cache[feats], spec["model"], spec.get("params", {}), seed),
+                }
                 f.write(json.dumps(row) + "\n")
                 f.flush()
                 rows.append(row)
-                print(f"{row['label']:<28} seed={seed} pr_auc={row['test_pr_auc']:.4f} "
-                      f"r@1%={row['test_recall@fpr0.01']:.4f} f1={row['test_f1']:.4f} "
-                      f"({row['fit_seconds']}s)", flush=True)
+                print(
+                    f"{row['label']:<28} seed={seed} pr_auc={row['test_pr_auc']:.4f} "
+                    f"r@1%={row['test_recall@fpr0.01']:.4f} f1={row['test_f1']:.4f} "
+                    f"({row['fit_seconds']}s)",
+                    flush=True,
+                )
     return rows
 
 

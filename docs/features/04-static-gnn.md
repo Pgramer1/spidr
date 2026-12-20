@@ -1,32 +1,37 @@
 # 04 · R2 static GNNs
 
-**Status:** ⬜ not started · **Depends on:** 01, 02 (03 for IBM AML node features)
+**Status:** ✅ done · **Depends on:** 01, 02 (03 for IBM AML node features)
 
 ## Goal
 Measure what message passing adds beyond hand-made graph features, on both datasets.
 
 ## Scope
 - **Elliptic (node classification):** GraphSAGE and GAT, full-batch (about 200k nodes fits in 8 GB). Inputs are the local features, with and without the 72 aggregated features.
-- **IBM AML (edge classification):** a GINe-style edge-feature GNN, with reverse message passing over directed edges. Ego IDs and port numbering are optional extras, following the Multi-GNN recipe (Egressy et al., 2024). PNA is the second variant. Neighbor sampling via PyG `LinkNeighborLoader`.
+- **IBM AML (edge classification):** a GINe-style edge-feature GNN with reverse message passing (in- and out-edges aggregated separately) and edge updates, following the Multi-GNN recipe (Egressy et al., 2024). Ego IDs, port numbering and PNA are left out: the causal chunked setup below already costs about 95 s per epoch, and the R1 ablations show most of the signal is 1-hop.
 
 ## Design
-- `models/gnn_static.py`: model classes plus `train_node_clf` and `train_edge_clf`. Early stopping on val PR-AUC. Weighted BCE or focal loss for class imbalance.
-- **Temporal correctness on IBM AML:**
-  - Training uses only train-period edges.
-  - Validation runs message passing over train+val edges up to each batch's time. Test works the same way over train+val+test.
-  - Never pass messages over edges that come after the edge being scored. Enforce this with time-filtered sampling or by building per-period graphs.
+- `models/gnn_static.py`: `EllipticGNN` (SAGE / GAT / MLP control, jumping-knowledge readout), `GNNEmbeddingXGB` (hybrid) and `IBMEdgeGNN`. Early stopping on val PR-AUC. Weighted BCE.
+- **Temporal correctness on IBM AML (causal chunking):**
+  - The time-sorted stream is cut into 15-minute chunks. Transfers in chunk [t, t+15m) are classified from node embeddings computed on the window [t − 72h, t), i.e. only strictly earlier transfers. A target never sees itself, its chunk-mates, or the future.
+  - Because edges are time-sorted, each window is a contiguous slice.
+  - **Neighbour sampling:** the exact 2-hop neighbourhood was a median of 480k edges per chunk (hub accounts), which meant 930 ms per chunk and over 8 GB. Now each target endpoint keeps its 20 most recent window edges and each 1-hop neighbour keeps 10 (`recent_incident`). Node inputs are the log of the *true* window in/out degree, so hub information survives sampling. Aggregation is a mean.
+  - Edge inputs are the tabular features plus edge age within the window. The classifier takes [h_u, h_v, target edge features].
+  - Cost: 178 ms per chunk, 95 s per epoch, 5.2 GB peak on the 4060.
 - **Elliptic:** unknown-label nodes stay in the graph for message passing but are masked out of the loss and the metrics.
-- Runs inside WSL2 (CUDA + PyG). Configs: `r2_elliptic_sage.yaml`, `r2_elliptic_gat.yaml`, `r2_ibm_gine.yaml`.
+- Runs natively on Windows: torch 2.11 + cu128 and torch_geometric 2.8 core (no compiled extensions needed). Configs: `r2_elliptic.yaml`, `r2_elliptic_controls.yaml`, `r2_ibm.yaml`.
 
 ## Acceptance criteria
-- [ ] R2 rows for both datasets (5 seeds).
-- [ ] An IBM AML minority-class F1 that can be compared with the published Multi-GNN numbers. Cite the paper and state any differences in setup.
-- [ ] A GNN embeddings + XGBoost hybrid on Elliptic as an extra row (this often beats either alone).
-- [ ] Training time and inference time per 1k edges are logged, since the Tier-2 latency budget depends on them.
+- [x] R2 rows for both datasets. Elliptic uses 5 seeds. IBM uses 3 seeds, plus a 2-seed run with R1 features: training takes 18–36 minutes per seed, which is under the 3-seed minimum set for TGN-class models.
+- [x] IBM AML minority F1 compared with AMLworld (Altman et al., 2023) Table 2, with the setup differences stated in LOG.md: our setup is causal, has no tail, and fits the threshold on val.
+- [x] A GNN embeddings + XGBoost hybrid on Elliptic as an extra row. It did *not* beat XGB (0.581 vs 0.776).
+- [x] Training time (`fit_seconds` and a per-epoch `train_log` in the results) and inference time (about 17 ms per 1k edges, batch) are logged.
 
 ## Tests
-- A smoke test on a tiny random graph: the forward pass runs and the loss decreases over 20 steps. It's skipped when torch isn't installed.
-- A time-filter test: the sampled neighborhoods for an edge at time t contain no edges with timestamps > t.
+`tests/test_gnn.py` (skipped without torch):
+- `recent_incident` matches a brute-force reference.
+- With uncapped sampling, target embeddings equal the full-window computation exactly.
+- **Causality:** perturbing transfers from a cut point onward leaves all earlier scores unchanged.
+- Elliptic SAGE, GAT and embeddings run end to end.
 
 ## Risks
 - Full-batch GAT memory on Elliptic. Fall back to neighbor sampling.
