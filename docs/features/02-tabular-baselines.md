@@ -18,7 +18,7 @@ Every later rung has to beat a strong baseline that has no graph information. Th
 
 ## Design
 - `features/tabular.py`: `ibm_tabular_features(df) -> pl.DataFrame`. Every feature is a pure function of the row, with no history.
-- `models/xgb.py`: a thin wrapper with `fit(X, y, X_val, y_val)`, early stopping on val PR-AUC (`aucpr`), and `scale_pos_weight` from the train prevalence. It uses `device="cuda"` when a GPU is available. It saves to `.ubj`.
+- `models/baselines.py`: `LogReg` and `XGB`, a thin wrapper with `fit(X, y, X_val, y_val)`, early stopping on val PR-AUC (`aucpr`), and `scale_pos_weight` from the train prevalence. It uses `device="cuda"` when a GPU is available (auto-detected). Saving to `.ubj` will come with the streaming work.
 - Configs: `experiments/configs/r0_elliptic.yaml` and `r0_ibm.yaml`.
 - Hyperparameters: a small Optuna or random search (about 30 trials) on val only. The chosen parameters are frozen in the config.
 

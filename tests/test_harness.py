@@ -1,0 +1,85 @@
+"""End-to-end: synthetic raw files -> harness -> results jsonl -> report."""
+
+import json
+
+import numpy as np
+import pytest
+
+from spidr.data.elliptic import N_AGG, N_LOCAL
+from spidr.eval import report
+from spidr.eval.harness import run_config
+
+
+def _write_elliptic(root, rng, n_per_step=40):
+    feats, classes, edges = [], ["txId,class"], ["txId1,txId2"]
+    tx = 1000
+    for step in range(1, 50):
+        for i in range(n_per_step):
+            label = rng.choice(["1", "2", "unknown"], p=[0.15, 0.45, 0.4])
+            x = rng.normal(size=N_LOCAL + N_AGG) + (1.5 if label == "1" else 0.0)
+            feats.append(",".join(map(str, [tx, step, *x.round(4)])))
+            classes.append(f"{tx},{label}")
+            if i:
+                edges.append(f"{tx - 1},{tx}")
+            tx += 1
+    (root / "elliptic_txs_features.csv").write_text("\n".join(feats) + "\n")
+    (root / "elliptic_txs_classes.csv").write_text("\n".join(classes) + "\n")
+    (root / "elliptic_txs_edgelist.csv").write_text("\n".join(edges) + "\n")
+
+
+def _write_ibm(root, rng, n=1500):
+    header = ("Timestamp,From Bank,Account,To Bank,Account,Amount Received,Receiving Currency,"
+              "Amount Paid,Payment Currency,Payment Format,Is Laundering")
+    rows = [header]
+    for i in range(n):
+        lab = int(rng.random() < 0.1)
+        amt = round(float(rng.lognormal(9 if lab else 6, 1)), 2)
+        cur, fmt = ("Euro", "ACH") if lab else ("US Dollar", rng.choice(["Cheque", "Wire"]))
+        minute = i // 3
+        ts = f"2022/09/{1 + minute // 1440:02d} {(minute // 60) % 24:02d}:{minute % 60:02d}"
+        rows.append(f"{ts},{rng.integers(1, 20):03d},A{rng.integers(0, 300):04X},"
+                    f"{rng.integers(1, 20):03d},A{rng.integers(0, 300):04X},"
+                    f"{amt},{cur},{amt},{cur},{fmt},{lab}")
+    # one cross-currency pair each way so every currency gets a USD rate
+    rows.append("2022/09/01 00:00,001,X1,002,X2,92.00,Euro,100.00,US Dollar,Wire,0")
+    rows.append("2022/09/01 00:00,002,X2,001,X1,110.00,US Dollar,100.00,Euro,Wire,0")
+    (root / "TEST_Trans.csv").write_text("\n".join(rows) + "\n")
+
+
+@pytest.fixture
+def workdir(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "README.md").write_text("x\n<!-- results:start -->\n<!-- results:end -->\n")
+    return tmp_path
+
+
+def test_elliptic_and_ibm_end_to_end(workdir):
+    rng = np.random.default_rng(0)
+    (workdir / "ell").mkdir()
+    (workdir / "ibm").mkdir()
+    _write_elliptic(workdir / "ell", rng)
+    _write_ibm(workdir / "ibm", rng)
+    (workdir / "e.yaml").write_text(
+        "name: e\ndataset: elliptic\ndata_root: ell\nseeds: [0, 1]\nruns:\n"
+        "  - {model: lr, features: local_no_ts}\n"
+        "  - {model: xgb, features: all, params: {num_boost_round: 50}}\n")
+    (workdir / "i.yaml").write_text(
+        "name: i\ndataset: ibm_aml\nvariant: TEST\ndata_root: ibm\nseeds: [0]\nruns:\n"
+        "  - {model: xgb, features: tabular, params: {num_boost_round: 50}}\n")
+
+    e_rows = run_config(workdir / "e.yaml")
+    assert len(e_rows) == 4
+    assert all(r["test_pr_auc"] > 0.5 for r in e_rows)  # signal is easy; random ~0.25
+    assert set(e_rows[0]["test_f1_by_step"]) == set(range(35, 50))
+
+    i_rows = run_config(workdir / "i.yaml")
+    assert i_rows[0]["test_pr_auc"] > 0.5
+    assert i_rows[0]["test_cost_usd"] <= i_rows[0]["test_cost_flag_none_usd"]
+    assert (workdir / "data/features/ibm_TEST_base.parquet").exists()
+
+    lines = (workdir / "results/e.jsonl").read_text().splitlines()
+    assert len(lines) == 4 and json.loads(lines[0])["experiment"] == "e"
+
+    md = report.main()
+    assert "Elliptic" in md and "IBM AML (TEST)" in md and "Cost (USD)" in md
+    assert "| xgb:all | 2 |" in (workdir / "README.md").read_text()

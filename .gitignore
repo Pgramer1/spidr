@@ -5,7 +5,6 @@ __pycache__/
 .ruff_cache/
 /data/*
 !/data/.gitkeep
-results/*.jsonl
 *.parquet
 *.pt
 *.ubj

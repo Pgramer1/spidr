@@ -1,0 +1,9 @@
+# R0: per-transfer tabular baselines on IBM AML (no account history, no graph).
+name: r0_ibm
+dataset: ibm_aml
+variant: HI-Small
+data_root: data/raw/ibm_aml
+seeds: [0, 1, 2, 3, 4]
+runs:
+  - {model: lr, features: tabular, label: "LR (tabular)"}
+  - {model: xgb, features: tabular, label: "XGB (tabular)"}

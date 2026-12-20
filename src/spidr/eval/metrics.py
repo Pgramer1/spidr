@@ -82,9 +82,8 @@ def best_f1_threshold(y_true, scores) -> float:
     tp, fp, cut_scores = tp[last_of_run], fp[last_of_run], s_sorted[last_of_run]
     f1 = 2 * tp / np.maximum(tp + fp + n_pos, 1)
     i = int(np.argmax(f1))
-    # Flag everything with score >= cut_scores[i]  <=>  score > next lower distinct score.
-    lower = s_sorted[s_sorted < cut_scores[i]]
-    return float(lower.max()) if lower.size else -np.inf
+    # Flag exactly scores >= cut_scores[i]: the threshold sits just below the cut.
+    return float(np.nextafter(cut_scores[i], -np.inf))
 
 
 def minority_f1(y_true, scores, threshold: float) -> float:

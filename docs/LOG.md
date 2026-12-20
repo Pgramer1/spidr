@@ -2,6 +2,17 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-20 · Phase 1a: experiment harness
+- **Built:**
+  - `eval/harness.py`: config → (model × feature set × seed) → `results/<name>.jsonl`.
+  - `eval/report.py`: mean ± std tables written into the README and `results/summary.json`.
+  - `eval/cost.py`: dollar cost, $25 per alert review, loss rate 1.0.
+  - `data/prepare.py`, `models/baselines.py` (LR, XGB) and `features/tabular.py` (26 + 2×N_currency features).
+- **Fix:** the val-fitted thresholds used to sit at the *next-lower* validation score, so test flagged more than validation had chosen. Thresholds now sit just below the chosen cut (`np.nextafter`), for both F1 and cost.
+- **XGBoost 3.4.1 trains on CUDA on the 4060** (auto-detected).
+- `results/*.jsonl` are now committed, because the results are evidence.
+- **Blocked:** the datasets need a Kaggle API token.
+
 ## 2026-12-20 · Phase 0: foundation and plan
 - **Plan changes vs. the original idea:**
   - IEEE-CIS is swapped for IBM AML HI-Small, which has an account graph and ring-level labels.

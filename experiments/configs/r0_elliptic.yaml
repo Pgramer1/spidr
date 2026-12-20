@@ -1,0 +1,9 @@
+# R0: tabular baselines on Elliptic local features (no neighbour information).
+name: r0_elliptic
+dataset: elliptic
+data_root: data/raw/elliptic
+seeds: [0, 1, 2, 3, 4]
+runs:
+  - {model: lr, features: local_no_ts, label: "LR (local)"}
+  - {model: xgb, features: local_no_ts, label: "XGB (local)"}
+  - {model: xgb, features: local, label: "XGB (local + time step)"}

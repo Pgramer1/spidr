@@ -1,0 +1,79 @@
+"""Run an experiment config: every (model, feature set) x seed, train -> val -> test.
+
+    uv run python -m spidr.eval.harness experiments/configs/r0_elliptic.yaml
+
+Each config rewrites results/<name>.jsonl (one JSON line per run), so the results
+always reflect the current code and config.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+from spidr.data.prepare import Prepared, prepare
+from spidr.eval.cost import cost_summary
+from spidr.eval.metrics import best_f1_threshold, minority_f1, summarize
+from spidr.models.baselines import make_model
+
+
+def evaluate_run(data: Prepared, model_name: str, params: dict, seed: int) -> dict:
+    sp = data.split
+    model = make_model(model_name, seed, params)
+    t0 = time.perf_counter()
+    model.fit(data.X[sp.train], data.y[sp.train], data.X[sp.val], data.y[sp.val])
+    fit_s = time.perf_counter() - t0
+    s_val, s_test = model.predict(data.X[sp.val]), model.predict(data.X[sp.test])
+    y_val, y_test = data.y[sp.val], data.y[sp.test]
+
+    row: dict = {"seed": seed, "fit_seconds": round(fit_s, 2), **sp.sizes(),
+                 "test_prevalence": float(y_test.mean()),
+                 **summarize(y_val, s_val, y_test, s_test)}
+    if hasattr(model, "best_iteration"):
+        row["best_iteration"] = model.best_iteration
+    if "amount_usd" in data.meta:
+        a = data.meta["amount_usd"]
+        row.update(cost_summary(y_val, s_val, a[sp.val], y_test, s_test, a[sp.test]))
+    if "time_step" in data.meta:  # per-step F1 at the validation-chosen threshold
+        t = best_f1_threshold(y_val, s_val)
+        steps = data.meta["time_step"][sp.test]
+        row["test_f1_by_step"] = {int(k): minority_f1(y_test[steps == k], s_test[steps == k], t)
+                                  for k in np.unique(steps)}
+    return row
+
+
+def run_config(path: str | Path, results_dir: str | Path = "results") -> list[dict]:
+    cfg = yaml.safe_load(Path(path).read_text())
+    out_path = Path(results_dir) / f"{cfg['name']}.jsonl"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    rows: list[dict] = []
+    cache: dict[str, Prepared] = {}
+    with out_path.open("w") as f:
+        for spec in cfg["runs"]:
+            feats = spec["features"]
+            if feats not in cache:
+                cache[feats] = prepare(cfg["dataset"], feats, cfg["data_root"],
+                                       cfg.get("variant", "HI-Small"))
+            for seed in cfg.get("seeds", [0]):
+                row = {"experiment": cfg["name"], "dataset": cfg["dataset"],
+                       "variant": cfg.get("variant"), "model": spec["model"],
+                       "label": spec.get("label", f"{spec['model']}:{feats}"),
+                       "features": feats,
+                       **evaluate_run(cache[feats], spec["model"], spec.get("params", {}), seed)}
+                f.write(json.dumps(row) + "\n")
+                f.flush()
+                rows.append(row)
+                print(f"{row['label']:<28} seed={seed} pr_auc={row['test_pr_auc']:.4f} "
+                      f"r@1%={row['test_recall@fpr0.01']:.4f} f1={row['test_f1']:.4f} "
+                      f"({row['fit_seconds']}s)", flush=True)
+    return rows
+
+
+if __name__ == "__main__":
+    for p in sys.argv[1:]:
+        run_config(p)

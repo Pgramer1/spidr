@@ -1,0 +1,92 @@
+"""Aggregate results/*.jsonl into mean ± std tables.
+
+    uv run python -m spidr.eval.report
+
+Writes results/summary.json (for the dashboard) and rewrites the README block
+between <!-- results:start --> and <!-- results:end -->.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+METRICS = [("test_pr_auc", "PR-AUC"), ("test_recall@fpr0.01", "R@1%FPR"),
+           ("test_recall@fpr0.001", "R@0.1%FPR"), ("test_f1", "F1"),
+           ("test_cost_usd", "Cost (USD)")]
+DATASET_NAMES = {"elliptic": "Elliptic", "ibm_aml": "IBM AML"}
+
+
+def load_rows(results_dir: str | Path = "results") -> list[dict]:
+    rows = []
+    for p in sorted(Path(results_dir).glob("*.jsonl")):
+        rows += [json.loads(line) for line in p.read_text().splitlines() if line.strip()]
+    return rows
+
+
+def aggregate(rows: list[dict]) -> list[dict]:
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for r in rows:
+        groups[(r["dataset"], r.get("variant"), r["experiment"], r["label"])].append(r)
+    out = []
+    for (dataset, variant, experiment, label), rs in groups.items():
+        agg = {"dataset": dataset, "variant": variant, "experiment": experiment,
+               "label": label, "n_seeds": len(rs)}
+        for key, _ in METRICS:
+            vals = [r[key] for r in rs if r.get(key) is not None]
+            if vals:
+                agg[key] = {"mean": float(np.mean(vals)), "std": float(np.std(vals))}
+        out.append(agg)
+    return out
+
+
+def _fmt(v: dict | None, key: str) -> str:
+    if v is None:
+        return "—"
+    if key == "test_cost_usd":
+        return f"{v['mean'] / 1e6:,.2f}M ± {v['std'] / 1e6:,.2f}M"
+    return f"{v['mean']:.3f} ± {v['std']:.3f}"
+
+
+def to_markdown(aggs: list[dict]) -> str:
+    parts = []
+    for dataset in sorted({a["dataset"] for a in aggs}):
+        rows = [a for a in aggs if a["dataset"] == dataset]
+        cols = [(k, n) for k, n in METRICS if any(k in a for a in rows)]
+        variant = rows[0].get("variant")
+        title = DATASET_NAMES.get(dataset, dataset) + (f" ({variant})" if variant else "")
+        lines = [f"**{title}**, test split (mean ± std over seeds)", "",
+                 "| Model | Seeds | " + " | ".join(n for _, n in cols) + " |",
+                 "|---|---|" + "---|" * len(cols)]
+        for a in rows:
+            lines.append(f"| {a['label']} | {a['n_seeds']} | "
+                         + " | ".join(_fmt(a.get(k), k) for k, _ in cols) + " |")
+        parts.append("\n".join(lines))
+    return "\n\n".join(parts)
+
+
+def update_readme(markdown: str, readme: str | Path = "README.md") -> None:
+    p = Path(readme)
+    text = p.read_text(encoding="utf-8")
+    block = f"<!-- results:start -->\n{markdown}\n<!-- results:end -->"
+    new, n = re.subn(r"<!-- results:start -->.*?<!-- results:end -->", lambda _: block, text,
+                     flags=re.S)
+    if n != 1:
+        raise ValueError("README needs exactly one results:start/end block")
+    p.write_text(new, encoding="utf-8")
+
+
+def main(results_dir: str = "results", readme: str = "README.md") -> str:
+    aggs = aggregate(load_rows(results_dir))
+    Path(results_dir, "summary.json").write_text(json.dumps(aggs, indent=2))
+    md = to_markdown(aggs)
+    update_readme(md, readme)
+    return md
+
+
+if __name__ == "__main__":
+    print(main())
