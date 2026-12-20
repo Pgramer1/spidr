@@ -17,7 +17,7 @@ import numpy as np
 
 METRICS = [("test_pr_auc", "PR-AUC"), ("test_recall@fpr0.01", "R@1%FPR"),
            ("test_recall@fpr0.001", "R@0.1%FPR"), ("test_f1", "F1"),
-           ("test_cost_usd", "Cost (USD)")]
+           ("test_cost_usd", "Cost (USD)"), ("test_cost_flag_none_usd", "Cost, no alerts")]
 DATASET_NAMES = {"elliptic": "Elliptic", "ibm_aml": "IBM AML"}
 
 
@@ -49,15 +49,16 @@ def _fmt(v: dict | None, key: str) -> str:
         return "—"
     if key == "test_cost_usd":
         return f"{v['mean'] / 1e6:,.2f}M ± {v['std'] / 1e6:,.2f}M"
+    if key == "test_cost_flag_none_usd":
+        return f"{v['mean'] / 1e6:,.2f}M"
     return f"{v['mean']:.3f} ± {v['std']:.3f}"
 
 
 def to_markdown(aggs: list[dict]) -> str:
     parts = []
-    for dataset in sorted({a["dataset"] for a in aggs}):
-        rows = [a for a in aggs if a["dataset"] == dataset]
+    for dataset, variant in sorted({(a["dataset"], a.get("variant") or "") for a in aggs}):
+        rows = [a for a in aggs if a["dataset"] == dataset and (a.get("variant") or "") == variant]
         cols = [(k, n) for k, n in METRICS if any(k in a for a in rows)]
-        variant = rows[0].get("variant")
         title = DATASET_NAMES.get(dataset, dataset) + (f" ({variant})" if variant else "")
         lines = [f"**{title}**, test split (mean ± std over seeds)", "",
                  "| Model | Seeds | " + " | ".join(n for _, n in cols) + " |",

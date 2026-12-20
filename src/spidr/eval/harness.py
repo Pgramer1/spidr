@@ -17,7 +17,7 @@ import numpy as np
 import yaml
 
 from spidr.data.prepare import Prepared, prepare
-from spidr.eval.cost import cost_summary
+from spidr.eval.cost import CostModel, cost_summary
 from spidr.eval.metrics import best_f1_threshold, minority_f1, summarize
 from spidr.models.baselines import make_model
 
@@ -36,9 +36,17 @@ def evaluate_run(data: Prepared, model_name: str, params: dict, seed: int) -> di
                  **summarize(y_val, s_val, y_test, s_test)}
     if hasattr(model, "best_iteration"):
         row["best_iteration"] = model.best_iteration
+    if getattr(model, "booster", None) is not None:  # top features by total gain
+        gain = model.booster.get_score(importance_type="total_gain")
+        top = sorted(gain.items(), key=lambda kv: -kv[1])[:15]
+        total = sum(gain.values()) or 1.0
+        row["top_features"] = {data.feature_names[int(k[1:])]: round(v / total, 4)
+                               for k, v in top}
     if "amount_usd" in data.meta:
         a = data.meta["amount_usd"]
-        row.update(cost_summary(y_val, s_val, a[sp.val], y_test, s_test, a[sp.test]))
+        cap = float(np.quantile(a[sp.train][data.y[sp.train] == 1], 0.9))
+        row.update(cost_summary(y_val, s_val, a[sp.val], y_test, s_test, a[sp.test],
+                                CostModel(loss_cap_usd=cap)))
     if "time_step" in data.meta:  # per-step F1 at the validation-chosen threshold
         t = best_f1_threshold(y_val, s_val)
         steps = data.meta["time_step"][sp.test]
@@ -59,7 +67,7 @@ def run_config(path: str | Path, results_dir: str | Path = "results") -> list[di
             if feats not in cache:
                 cache[feats] = prepare(cfg["dataset"], feats, cfg["data_root"],
                                        cfg.get("variant", "HI-Small"))
-            for seed in cfg.get("seeds", [0]):
+            for seed in spec.get("seeds", cfg.get("seeds", [0])):
                 row = {"experiment": cfg["name"], "dataset": cfg["dataset"],
                        "variant": cfg.get("variant"), "model": spec["model"],
                        "label": spec.get("label", f"{spec['model']}:{feats}"),

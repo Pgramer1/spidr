@@ -1,0 +1,241 @@
+[
+  {
+    "dataset": "elliptic",
+    "variant": null,
+    "experiment": "r0_elliptic",
+    "label": "LR (local)",
+    "n_seeds": 1,
+    "test_pr_auc": {
+      "mean": 0.18286901844993775,
+      "std": 0.0
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.032317636195752536,
+      "std": 0.0
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.0,
+      "std": 0.0
+    },
+    "test_f1": {
+      "mean": 0.38437869822485204,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "elliptic",
+    "variant": null,
+    "experiment": "r0_elliptic",
+    "label": "XGB (local)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.775921694088726,
+      "std": 0.0030654458704557895
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7095106186518929,
+      "std": 0.003943519206659726
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.6326869806094184,
+      "std": 0.005301089600889126
+    },
+    "test_f1": {
+      "mean": 0.7509545980596595,
+      "std": 0.015047891928040995
+    }
+  },
+  {
+    "dataset": "elliptic",
+    "variant": null,
+    "experiment": "r0_elliptic",
+    "label": "XGB (local + time step)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.7810570952775905,
+      "std": 0.0010500560489271982
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7314866112650047,
+      "std": 0.0012249768385430725
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.6664819944598338,
+      "std": 0.008410192086231356
+    },
+    "test_f1": {
+      "mean": 0.7533481566912986,
+      "std": 0.020736875407958214
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r0_ibm",
+    "label": "LR (tabular)",
+    "n_seeds": 1,
+    "test_pr_auc": {
+      "mean": 0.014851185010274739,
+      "std": 0.0
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.08836395450568679,
+      "std": 0.0
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.015748031496062992,
+      "std": 0.0
+    },
+    "test_f1": {
+      "mean": 0.03874290833084503,
+      "std": 0.0
+    },
+    "test_cost_usd": {
+      "mean": 2419707.5504072513,
+      "std": 0.0
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "r0_ibm",
+    "label": "XGB (tabular)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.0683602740074141,
+      "std": 0.0012841106208395386
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.4698162729658793,
+      "std": 0.006235705925181258
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.12283464566929134,
+      "std": 0.0049983751030921115
+    },
+    "test_f1": {
+      "mean": 0.1462734156122871,
+      "std": 0.003857851697522483
+    },
+    "test_cost_usd": {
+      "mean": 2293734.5229044976,
+      "std": 60982.40043417526
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "LI-Small",
+    "experiment": "r0_ibm_li",
+    "label": "LR (tabular)",
+    "n_seeds": 1,
+    "test_pr_auc": {
+      "mean": 0.004891286679208713,
+      "std": 0.0
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.05436156763590392,
+      "std": 0.0
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.010113780025284451,
+      "std": 0.0
+    },
+    "test_f1": {
+      "mean": 0.012845975068666807,
+      "std": 0.0
+    },
+    "test_cost_usd": {
+      "mean": 3016478.8388147494,
+      "std": 0.0
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 4539201.380339462,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "LI-Small",
+    "experiment": "r0_ibm_li",
+    "label": "XGB (tabular)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.012838285142401895,
+      "std": 0.000490965166012515
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.26826801517067006,
+      "std": 0.003784229973981228
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.05663716814159292,
+      "std": 0.004889779925616615
+    },
+    "test_f1": {
+      "mean": 0.04939240320427322,
+      "std": 0.004289127926140005
+    },
+    "test_cost_usd": {
+      "mean": 2654999.762521356,
+      "std": 25367.740042446407
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 4539201.380339462,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "elliptic",
+    "variant": null,
+    "experiment": "r1_elliptic_agg",
+    "label": "LR (local + agg)",
+    "n_seeds": 1,
+    "test_pr_auc": {
+      "mean": 0.20222648215672695,
+      "std": 0.0
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.14681440443213298,
+      "std": 0.0
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.0,
+      "std": 0.0
+    },
+    "test_f1": {
+      "mean": 0.31145332050048125,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "elliptic",
+    "variant": null,
+    "experiment": "r1_elliptic_agg",
+    "label": "XGB (local + agg)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.7886103994829419,
+      "std": 0.001055889298403716
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7399815327793167,
+      "std": 0.0017125795928893389
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.6987996306555864,
+      "std": 0.0064344418800311685
+    },
+    "test_f1": {
+      "mean": 0.7605159118809166,
+      "std": 0.009265946956955975
+    }
+  }
+]

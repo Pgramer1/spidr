@@ -24,8 +24,9 @@ def ibm_tabular_features(df: pl.DataFrame, currencies: list[str]) -> pl.DataFram
         .alias("same_currency"),
         (pl.col("src") == pl.col("dst")).cast(pl.Int8).alias("self_transfer"),
         (pl.col("from_bank") == pl.col("to_bank")).cast(pl.Int8).alias("same_bank"),
+        # Hour only: the data spans ~2.5 weeks, so weekday mostly encodes the
+        # simulation's schedule rather than behaviour.
         pl.col("timestamp").dt.hour().cast(pl.Int8).alias("hour"),
-        pl.col("timestamp").dt.weekday().cast(pl.Int8).alias("weekday"),
     ]
     exprs += [(pl.col("payment_format") == f).cast(pl.Int8).alias(f"fmt_{f}")
               for f in PAYMENT_FORMATS]

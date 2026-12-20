@@ -1,0 +1,9 @@
+# R0 on the lower-prevalence LI-Small variant (sanity check; robustness uses it in feature 11).
+name: r0_ibm_li
+dataset: ibm_aml
+variant: LI-Small
+data_root: data/raw/ibm_aml
+seeds: [0, 1, 2, 3, 4]
+runs:
+  - {model: lr, seeds: [0], features: tabular, label: "LR (tabular)"}
+  - {model: xgb, features: tabular, label: "XGB (tabular)"}

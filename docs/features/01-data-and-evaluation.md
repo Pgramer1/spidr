@@ -1,6 +1,6 @@
 # 01 · Data loading and evaluation harness
 
-**Status:** 🟨 in progress (all code is done and tested; the real-data checks remain)
+**Status:** ✅ done
 
 ## Goal
 Get every dataset loaded with one call, split it out-of-time, and score models through one harness. Every later feature then reports numbers the same way.
@@ -35,8 +35,9 @@ Get every dataset loaded with one call, split it out-of-time, and score models t
 - [x] The loaders parse the real file formats (tested on fixtures that use the real headers and layout).
 - [x] Splits are strictly out-of-time, ties never straddle a cut, and masks never overlap.
 - [x] Metric functions match sklearn where sklearn has an equivalent.
-- [ ] Loaders run on the real downloads. Row counts and label rates are recorded in `docs/LOG.md`.
-- [ ] Every IBM AML pattern row matches a transfer (log any that don't).
+- [x] Loaders run on the real downloads. Row counts and label rates are recorded in `docs/LOG.md`.
+- [x] Every IBM AML pattern row matches a transfer: 3,209/3,209 in HI-Small and 1,023/1,023 in LI-Small.
+- [x] The low-volume simulation tail is detected and excluded from evaluation (`prepare.tail_start`).
 - [x] The harness and report produce tables end to end on synthetic raw files (`tests/test_harness.py`).
 - [x] The cost metric is unit-tested on a hand-computed example, and the cost-minimizing threshold is checked against a sweep of 300 thresholds plus flag-all and flag-none.
 
@@ -44,4 +45,4 @@ Get every dataset loaded with one call, split it out-of-time, and score models t
 `tests/test_loaders.py`, `tests/test_splits.py`, `tests/test_metrics.py`. Add `tests/test_harness.py` with a random-score model.
 
 ## Open questions
-- If a transfer belongs to several laundering attempts, the first attempt currently wins. Check how often this happens in HI-Small.
+- If a transfer belongs to several laundering attempts, the first attempt wins. In HI-Small the matched transfers equal the pattern rows, so overlaps are negligible.

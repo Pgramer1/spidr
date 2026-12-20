@@ -89,3 +89,17 @@ def test_load_elliptic(tmp_path):
     assert d.edge_index.tolist() == [[0, 2], [1, 3]]
     assert (d.x_local[:, 0] == d.time_step).all()
     assert d.labeled.sum() == 3
+
+
+def test_tail_start_detects_low_volume_end():
+    import datetime as dt
+
+    import polars as pl
+
+    from spidr.data.prepare import tail_start
+
+    days = [dt.datetime(2022, 9, d) for d in range(1, 11)]
+    counts = [1000] * 7 + [3, 2, 1]
+    ts = pl.Series("timestamp", [d for d, c in zip(days, counts, strict=True) for _ in range(c)])
+    assert tail_start(ts) == dt.date(2022, 9, 8)
+    assert tail_start(pl.Series("timestamp", days)) is None

@@ -48,9 +48,31 @@ def prepare_elliptic(root: str | Path, features: str) -> Prepared:
     return Prepared(X[lab], d.y[lab], elliptic_split(ts), names, {"time_step": ts})
 
 
+def tail_start(timestamps: pl.Series, min_share_of_median: float = 0.01):
+    """First day from which daily volume stays below ``min_share_of_median`` of the median day.
+
+    AMLworld stops simulating normal activity before laundering chains finish, so its
+    last days are almost all laundering. Evaluating on them inflates every metric.
+    Returns None when there is no such tail.
+    """
+    days = timestamps.dt.date().value_counts().sort(timestamps.name)
+    counts = days["count"].to_numpy()
+    low = counts < min_share_of_median * np.median(counts)
+    if not low[-1]:
+        return None
+    i = len(low) - 1
+    while i > 0 and low[i - 1]:
+        i -= 1
+    return days[timestamps.name][i]
+
+
 def load_ibm_frame(root: str | Path, variant: str, cache_dir: str | Path = "data/features"
                    ) -> pl.DataFrame:
-    """Transfers with USD amounts (rates fit on the train period), attempts and split label."""
+    """Transfers with USD amounts (rates fit on train), attempts and a ``split`` label.
+
+    ``split`` is train / val / test (chronological 60/20/20) or ``tail`` for the
+    low-volume end of the simulation, which is excluded from evaluation.
+    """
     cache = Path(cache_dir) / f"ibm_{variant}_base.parquet"
     if cache.exists():
         return pl.read_parquet(cache)
@@ -59,8 +81,12 @@ def load_ibm_frame(root: str | Path, variant: str, cache_dir: str | Path = "data
     patterns = root / f"{variant}_Patterns.txt"
     if patterns.exists():
         df = attach_attempts(df, parse_patterns(patterns))
-    sp = chronological_split(df["timestamp"].to_numpy())
-    df = df.with_columns(split=pl.Series(np.select([sp.train, sp.val], ["train", "val"], "test")))
+    cut = tail_start(df["timestamp"])
+    in_tail = (df["timestamp"].dt.date() >= cut).to_numpy() if cut else np.zeros(df.height, bool)
+    sp = chronological_split(df["timestamp"].to_numpy()[~in_tail])
+    labels = np.full(df.height, "tail", dtype=object)
+    labels[~in_tail] = np.select([sp.train, sp.val], ["train", "val"], "test")
+    df = df.with_columns(split=pl.Series(labels.astype(str)))
     rates = estimate_usd_rates(df.filter(pl.col("split") == "train"))
     missing = (set(df["payment_currency"]) | set(df["receiving_currency"])) - rates.keys()
     if missing:  # fall back to the full-period estimate only for currencies unseen in train

@@ -35,3 +35,8 @@ def test_cost_summary_keys():
     out = cost_summary([1, 0], [0.9, 0.1], [100, 5], [1, 0], [0.95, 0.2], [100, 5])
     assert out["test_cost_usd"] == pytest.approx(25.0)
     assert out["test_cost_flag_none_usd"] == 100
+
+
+def test_loss_cap_limits_missed_amounts():
+    cm = CostModel(review_cost_usd=0, loss_cap_usd=100)
+    assert cm.cost([1, 1], [0.1, 0.1], [1e9, 50], 0.5) == 150

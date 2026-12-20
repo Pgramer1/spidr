@@ -4,6 +4,6 @@ dataset: elliptic
 data_root: data/raw/elliptic
 seeds: [0, 1, 2, 3, 4]
 runs:
-  - {model: lr, features: local_no_ts, label: "LR (local)"}
+  - {model: lr, seeds: [0], features: local_no_ts, label: "LR (local)"}
   - {model: xgb, features: local_no_ts, label: "XGB (local)"}
   - {model: xgb, features: local, label: "XGB (local + time step)"}
