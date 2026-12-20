@@ -2,6 +2,62 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-21 · Phase 5: ring injector + stress tests (feature 06 ✅)
+
+**Native attempt statistics (HI-Small, all periods)**
+- Every listed attempt uses **ACH**: 3,208 of 3,209 transfers, the exception being one Bitcoin transfer. ACH makes up only 12% of normal traffic.
+- Every attempt pays and receives in the same currency.
+- 1,968 laundering transfers belong to no listed attempt, and only 65% of those are ACH.
+- Median transfers per attempt ranges from 3 (RANDOM) to 14 (SCATTER-GATHER and GATHER-SCATTER). Median duration ranges from 24h (BIPARTITE) to 151h (GATHER-SCATTER).
+- **The test period is only about 56h** (Sept 8 16:09 → Sept 10 23:59), so injected durations are capped there. The slowest sweep is 48h.
+
+**Setup**
+- 640 rings: 10 scenarios × 8 patterns × 8 rings. That's 35k injected transfers, camouflage included, merged into the real test period.
+- Ring members are hijacked active accounts, so they keep their own normal traffic.
+- The full stream was replayed through the online engine (200 s, about 25k txn/s).
+- Models were trained once on the original stream (seed 0). Thresholds come from the original val scores.
+- Detection means at least 1 transfer flagged (k=1), or at least min(2, ring size) flagged (k=2).
+- **Checks:**
+  - XGB val scores are bit-identical after injection.
+  - TGN val scores move by up to 0.008. A replay of the *same* stream moves them by up to 0.05, so the shift is GPU non-determinism in scatter sums, not leakage.
+  - TGN scores are therefore only reproducible to about ±0.05. That's acceptable for research but worth knowing for the demo.
+
+**Ring recall (k=2 at 0.1% FPR, 64 rings per scenario, binomial SE ≈ 0.06)**
+
+| Scenario | XGB R1 | TGN + R1 | XGB k=1 @1% | TGN k=1 @1% |
+|---|---|---|---|---|
+| default (template size and duration, ACH) | 0.70 | 0.77 | 0.94 | 1.00 |
+| speed 1h | 0.48 | 0.75 | 0.98 | 1.00 |
+| speed 6h | 0.64 | 0.80 | 0.97 | 1.00 |
+| speed 24h | 0.73 | 0.73 | 0.98 | 1.00 |
+| speed 48h | 0.69 | 0.75 | 0.98 | 1.00 |
+| camouflage 5 per member | 0.75 | 0.92 | 0.97 | 1.00 |
+| camouflage 20 per member | 0.70 | 0.92 | 0.94 | 1.00 |
+| structuring (8–10k USD) | 0.77 | 0.72 | 1.00 | 1.00 |
+| **format mix (non-ACH like normal traffic)** | **0.16** | **0.14** | **0.50** | **0.70** |
+| **adversarial (48h + camouflage 20 + format mix)** | **0.19** | **0.44** | 0.56 | 0.91 |
+| native attempts starting in test (88) | 0.92 | 0.94 | 0.99 | 1.00 |
+
+- **The break point is the payment format, not speed or camouflage.**
+  - Rings that pay with the normal-traffic format mix are caught about 15% of the time at 0.1% FPR, against 70–77% with ACH.
+  - At 1% FPR, XGB still misses half of them.
+  - The AMLworld generator gives *every* listed attempt ACH, so the models (R1 top feature: `payment_format=ACH`) learned a dataset artifact as a primary cue. That flatters every IBM AML number in this project and in the published baselines.
+  - This is the most important robustness finding so far. Feature 11 gets a **format-blind** model (payment-format features removed) to measure how much of R1's lift survives without the cue.
+- **Slow rings don't break detection within the window.** 24–48h rings are caught as often as 6h ones.
+  - Fast 1h rings are *harder* for XGB (0.48): a ring that finishes within an hour hasn't built up its velocity and counterparty statistics yet. TGN handles them better (0.75).
+  - The spec expected slow rings spread over the window to be the break point. With a 72h window and a 56h test period, that didn't happen.
+- **Camouflage doesn't help the launderer.** Extra normal transfers make members *more* active, and TGN's recall rises to 0.92. Structuring just under 10k USD doesn't matter either: amounts are a minor cue next to graph behaviour.
+- **TGN is more robust than XGB** on fast rings, camouflage and the adversarial combination (0.44 vs 0.19). That's the first evidence for TGN as the Tier-2 model on ring-level metrics.
+- **Injected rings are harder than native ones** (0.70–0.77 vs 0.92–0.94, both ACH). There are two likely reasons:
+  1. Injected rings are shorter because of the test-period cap: median durations of 14–50h against 30–142h natively.
+  2. Hijacked accounts carry normal histories. Native laundering accounts in AMLworld may behave unusually beyond the attempt itself.
+- **Time to detection:** for detected default and native rings the median is about 0h at 0.1% FPR, meaning the first transfer is already flagged. Format-mix and adversarial rings, when caught at all, take 17–23h. About 60–80% of rings are caught before their last transfer.
+- **Pattern statistics:** injected sizes track the native templates (median transfers within ±1 for 5 of 8 patterns; STACK and SCATTER-GATHER differ because only 8 templates are sampled per scenario). Durations are shorter because of the 56h cap.
+
+**Changes of plan**
+- `synth/background.py` was dropped. Real test-period traffic is the background, and the tests build tiny streams inline.
+- `prepare.prepare_ibm_frame` and `compute_graph_features` now accept any IBM-schema frame, so injected streams use exactly the same feature path as training.
+
 ## 2026-12-20 · Phase 4: temporal GNN, R3 (feature 05 ✅)
 
 **Setup**

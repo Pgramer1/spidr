@@ -1,0 +1,23 @@
+# Feature 06 stress test: rings injected into the HI-Small test period (about 56 h long).
+# Every scenario plants rings_per_pattern rings of each of the 8 AMLworld patterns.
+# Unset knobs come from a native train-period attempt of the same pattern.
+name: s1_stress
+variant: HI-Small
+data_root: data/raw/ibm_aml
+features: tabular+graph
+seed: 0
+rings_per_pattern: 8
+models:
+  - {model: xgb, label: "XGB (tabular + graph)"}
+  - {model: tgn, label: "TGN (tabular + graph)"}
+scenarios:
+  - {name: default}
+  - {name: speed_1h, duration_h: 1}
+  - {name: speed_6h, duration_h: 6}
+  - {name: speed_24h, duration_h: 24}
+  - {name: speed_48h, duration_h: 48}
+  - {name: camouflage_5, camouflage: 5}
+  - {name: camouflage_20, camouflage: 20}
+  - {name: format_mix, payment_format: background}
+  - {name: structuring, structuring: true}
+  - {name: adversarial, duration_h: 48, camouflage: 20, payment_format: background}

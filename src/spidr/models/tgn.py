@@ -237,6 +237,9 @@ class TGN:
         sp = data.split
         end = int(np.nonzero(sp.test)[0].max()) + 1
         out = np.zeros(len(data.y), dtype=np.float32)
+        self._setup(data)  # may be a different stream (e.g. with injected rings)
+        if self.n_nodes != self.net.n_nodes:
+            raise ValueError("stream has a different account set than the training stream")
         self._reset()
         t0 = time.perf_counter()
         self._run_eval(0, end, out)

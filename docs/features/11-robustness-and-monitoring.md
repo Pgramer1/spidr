@@ -13,6 +13,7 @@ All of these use frozen models and thresholds taken from the validation period.
 | Performance over time | IBM AML test period cut into daily windows. Elliptic per time step. | How fast performance decays without retraining. |
 | Elliptic dark-market shutdown | Steps 43+ vs 35–42 | How models react to a sudden regime change in the real world. |
 | Prevalence shift | Train and set thresholds on HI-Small, then test on LI-Small (much lower laundering rate). | Whether precision and alert volume blow up when fraud gets rarer. |
+| Format-blind model | Retrain R1 (and TGN) without payment-format features, then rerun the feature 06 stress test. | Every AMLworld attempt is ACH, and format-mix rings are caught only about 15% of the time (feature 06). This measures how much of the graph lift survives without that dataset artifact. |
 | Unseen ring pattern | Hold out one pattern type (e.g. CYCLE, then STACK) from the training labels. Those transfers stay in the graph but leave the loss. Then measure ring recall on that pattern in test. | Whether graph features and GNNs catch fraud *structures* they never saw labeled. This is the key argument for graph methods. |
 
 Every model on the ladder (LR, R0, R1, R2, R3) runs through each experiment, and the results go into one robustness table.

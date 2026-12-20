@@ -51,5 +51,38 @@ def elliptic_per_step(
     return out
 
 
+def stress_sweeps(
+    path: str | Path = "results/s1_stress.json", out: str | Path = "results/stress_sweeps.png"
+) -> Path | None:
+    """Ring recall (>= 2 transfers flagged at 0.1% FPR) per stress scenario and model."""
+    path = Path(path)
+    if not path.exists():
+        return None
+    res = json.loads(path.read_text())
+    models = list(res["models"])
+    order = [s["name"] for s in res["config"]["scenarios"]] + ["native"]
+    fig, ax = plt.subplots(figsize=(9, 3.6), dpi=150)
+    width = 0.8 / len(models)
+    x = np.arange(len(order))
+    for i, label in enumerate(models):
+        rows = {r["scenario"]: r for r in res["models"][label]["by_scenario"]}
+        vals = [rows[s]["recall_k2@0.1%"] if s in rows else np.nan for s in order]
+        ax.bar(x + (i - (len(models) - 1) / 2) * width, vals, width, label=label)
+    ax.set_xticks(x, order, rotation=30, ha="right", fontsize=8)
+    ax.set(
+        ylabel="Ring recall",
+        ylim=(0, 1),
+        title="Injected rings caught (>= 2 transfers flagged at 0.1% FPR)",
+    )
+    ax.grid(axis="y", alpha=0.3)
+    ax.legend(fontsize=7, loc="lower left")
+    fig.tight_layout()
+    out = Path(out)
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
 if __name__ == "__main__":
     print(elliptic_per_step())
+    print(stress_sweeps())

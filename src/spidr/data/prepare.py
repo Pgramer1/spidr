@@ -142,13 +142,18 @@ def load_graph_features(
     cache = Path(cache_dir) / f"ibm_{variant}_graph_{window_h}h.parquet"
     if cache.exists():
         return pl.read_parquet(cache)
-    src, dst = account_ids(df)
-    ts = df["timestamp"].dt.epoch("s").to_numpy()
-    X = replay(ts, src, dst, df["amount_paid_usd"].to_numpy(), window_h * 3600, log_every=1_000_000)
-    out = pl.DataFrame(X, schema=FEATURES).with_columns(txn_id=df["txn_id"])
+    out = compute_graph_features(df, window_h)
     cache.parent.mkdir(parents=True, exist_ok=True)
     out.write_parquet(cache)
     return out
+
+
+def compute_graph_features(df: pl.DataFrame, window_h: int) -> pl.DataFrame:
+    """Replay ``df`` (sorted by txn_id) through the online feature engine. Not cached."""
+    src, dst = account_ids(df)
+    ts = df["timestamp"].dt.epoch("s").to_numpy()
+    X = replay(ts, src, dst, df["amount_paid_usd"].to_numpy(), window_h * 3600, log_every=1_000_000)
+    return pl.DataFrame(X, schema=FEATURES).with_columns(txn_id=df["txn_id"])
 
 
 def parse_feature_spec(spec: str) -> tuple[list[str], int, list[str]]:
@@ -167,14 +172,26 @@ def parse_feature_spec(spec: str) -> tuple[list[str], int, list[str]]:
 
 def prepare_ibm(root: str | Path, variant: str, features: str) -> Prepared:
     """Feature specs like 'tabular', 'graph', 'tabular+graph@24h', 'tabular+graph-cycle'."""
-    df = load_ibm_frame(root, variant)
+    return prepare_ibm_frame(load_ibm_frame(root, variant), features, variant=variant)
+
+
+def prepare_ibm_frame(
+    df: pl.DataFrame,
+    features: str,
+    variant: str | None = None,
+    graph: pl.DataFrame | None = None,
+) -> Prepared:
+    """Build features for an IBM-schema frame. Graph features come from ``graph`` if given,
+    else from the on-disk cache for ``variant``."""
     parts, window_h, drop = parse_feature_spec(features)
     frames = []
     if "tabular" in parts:
         currencies = sorted(set(df["payment_currency"]) | set(df["receiving_currency"]))
         frames.append(ibm_tabular_features(df, currencies))
     if "graph" in parts:
-        g = load_graph_features(df, variant, window_h).drop("txn_id")
+        if graph is None:
+            graph = load_graph_features(df, variant, window_h)
+        g = graph.drop("txn_id")
         dropped = [c for grp in drop for c in GROUPS[grp]]
         frames.append(g.drop(dropped))
     feats = pl.concat(frames, how="horizontal")
