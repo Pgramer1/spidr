@@ -5,14 +5,14 @@ transaction in < 100 ms against a bounded live graph, flag and explain launderin
 rings, and measure honestly how much the graph adds over tabular baselines, in
 accuracy, in dollars and under distribution shift.
 
-> Status: **Offline robustness and Tier 1 complete**. Online graph features lift IBM AML XGBoost PR-AUC from 0.068 to 0.498. The streaming processor sustained 9,988 transfers/s at 59.0 ms p95 in the host-to-host benchmark. The [project journal](docs/LOG.md) reports the benchmark and matched-FPR results. Next: ring detection (08).
+> Status: **Offline robustness and both streaming tiers complete**. Online graph features lift IBM AML XGBoost PR-AUC from 0.068 to 0.498. The streaming processor sustained 9,988 transfers/s at 59.0 ms p95 in the host-to-host benchmark. The [project journal](docs/LOG.md) reports the ring evaluation and matched-FPR results. Next: serving (09).
 > Plan: [docs/ROADMAP.md](docs/ROADMAP.md) · Feature specs: [docs/features/](docs/features/)
 
 ## Design in one paragraph
 
 Two tiers. **Tier 1 (inline):** an incremental graph-feature engine + XGBoost scores
 every transaction off a Redpanda topic. **Tier 2 (async):** a ring detector expands
-subgraphs around flagged transfers, scores them with a GNN and emits ring alerts.
+bounded components around flagged transfers, scores them using Tier-1 edge scores and emits ring alerts.
 Training features are produced by replaying history through the *same* online feature
 engine, so offline and online features can't drift apart. A FastAPI backend streams
 scores, explained alerts, ring alerts and drift metrics to a React analyst dashboard.

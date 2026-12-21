@@ -24,8 +24,8 @@ processor (Tier 1, inline, p95 < 100 ms)
                       │
                       ▼
 ring_detector (Tier 2, async)
-  ├─ 2-hop subgraph around flagged transfers
-  ├─ GNN score (GPU) + cycle / component detection
+  ├─ bounded component around flagged transfers
+  ├─ Tier-1 edge scores + cycle / hub detection
   └─► topic: ring_alerts
                       │
                       ▼
@@ -78,7 +78,7 @@ Feature specs live in [`docs/features/`](features/). Status key: ⬜ not started
 | 06 | [Synthetic ring injector + ring-level evaluation](features/06-ring-injector.md) | 12–14 | ✅ |
 | 11 | [Robustness experiments](features/11-robustness-and-monitoring.md) (offline part) | 14–15 | ✅ |
 | 07 | [Streaming pipeline (Tier 1)](features/07-streaming-pipeline.md) | 15–17 | ✅ |
-| 08 | [Ring detector (Tier 2)](features/08-ring-detector.md) | 17–18 | ⬜ |
+| 08 | [Ring detector (Tier 2)](features/08-ring-detector.md) | 17–18 | ✅ |
 | 09 | [Serving API + React dashboard](features/09-serving-and-dashboard.md) | 18–21 | ⬜ |
 | 11 | [Drift monitoring + explainability](features/11-robustness-and-monitoring.md) (live part) | 20–21 | ⬜ |
 | 10 | [Benchmarks, results and write-up](features/10-benchmarks-and-writeup.md) | 22–23 | ⬜ |

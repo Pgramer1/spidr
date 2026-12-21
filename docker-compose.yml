@@ -56,6 +56,16 @@ services:
       redpanda: {condition: service_healthy}
       redis: {condition: service_healthy}
 
+  ring-detector:
+    image: spidr-python
+    command: python -m spidr.stream.ring_detector
+    environment: *spidr-env
+    volumes: ["./data:/app/data:ro"]
+    depends_on:
+      redpanda: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      processor: {condition: service_started}
+
   producer:
     image: spidr-python
     # add --inject experiments/configs/demo_rings.yaml to plant rings in the replay

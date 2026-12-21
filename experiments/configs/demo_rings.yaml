@@ -1,0 +1,12 @@
+# Feature 08 live evaluation: rings planted in the replayed HI-Small test period
+# (stress-test format, see s1_stress.yaml). 5 scenarios x 8 patterns x 8 rings.
+# docker compose run producer ... --inject experiments/configs/demo_rings.yaml
+# Seed 1 was used for tuning. Seed 2 is the held-out demo run.
+seed: 2
+rings_per_pattern: 8
+scenarios:
+  - {name: default}
+  - {name: speed_6h, duration_h: 6}
+  - {name: camouflage_5, camouflage: 5}
+  - {name: format_mix, payment_format: background}
+  - {name: structuring, structuring: true}

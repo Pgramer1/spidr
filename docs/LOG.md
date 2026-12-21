@@ -2,6 +2,21 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-22 · Phase 8 · Held-out Tier-2 replay
+
+- The detector uses bounded components of Tier-1 scores and topology. Rescoring with a format-blind TGN remains an offline experiment. It improved injected-ring recall in the matched-FPR stress test and reduced native-ring recall at the same operating point. The observed same-stream score variation and the lack of a verified incremental scorer weigh against serving it.
+- A seed-2 replay planted 320 rings. The producer sent 1,021,558 transfers in 712 s, about 1,435/s, and the processor scored all of them. The detector emitted 1,391 updates across 445 distinct ring IDs. At each ID's final emission, 80.4% of rings had at least half laundering transfers, and 81.8% held at least two transfers from one attempt. Detection recall was 180/320 (56.3%) for injected attempts and 47/88 (53.4%) for native attempts. [Ring evaluation](../results/ring_eval.json)
+- Among detected injected attempts, the pattern guess was correct for 59/180 (32.8%) at first detection and 106/180 (58.9%) at the last matching alert. Tier-2 wall-clock delay from triggering transfer score to ring alert was 1.04 s p50, 1.99 s p95 and 2.79 s max.
+
+| Seed-2 scenario | Detected / planted | Median time from attempt start, stream hours |
+|---|---:|---:|
+| Default | 43 / 64 | 14.25 |
+| Speed 6 h | 38 / 64 | 2.08 |
+| Camouflage 5 | 41 / 64 | 17.77 |
+| Format mix | 5 / 64 | 35.50 |
+| Structuring | 53 / 64 | 15.65 |
+| Native | 47 / 88 | 9.45 |
+
 ## 2026-12-22 · Phase 7 · Streaming processor benchmark
 
 - Ran the host-to-host Kafka latency sweep against Docker Desktop with `POLARS_MAX_THREADS=1`. Each 30 s step excludes its first 5 s. Only Redpanda, Redis and the processor were running. Each mode used an isolated broker and a copy of the same warm snapshot. The single-message refinement continued after a processor restart. [Raw benchmark records](../results/bench_latency.json)

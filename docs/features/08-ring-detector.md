@@ -1,23 +1,20 @@
 # 08 · Ring detector (Tier 2)
 
-**Status:** ⬜ not started · **Depends on:** 04 or 05, 07
+**Status:** ✅ Done · **Depends on:** 07
 
 ## Goal
 Turn individual transaction alerts into **ring alerts**: groups of accounts acting together. Each ring alert carries a score, a pattern guess, and its member accounts and transfers.
 
 ## Design
-- `stream/ring_detector.py` consumes `alerts`. It buffers alerts for a short interval (e.g. 2 s), then for each cluster of alerts:
-  1. Expands a 2-hop subgraph around the flagged transfers from the current window graph. It reads from the processor's Redis snapshot or adjacency.
-  2. Scores the subgraph's edges with the R2 (or R3) GNN on the GPU.
-  3. Runs structure checks: weakly connected components of high-score edges, simple cycles (length ≤ 6), and fan-in/fan-out hubs.
-  4. Emits to `ring_alerts`: `{ring_id, accounts, txn_ids, ring_score, pattern_guess, first_seen, detected_at}`.
+- `stream/ring_detector.py` consumes `scores` and retains edges above the validation 1% threshold in a bounded graph. Every 2 s it grows a bounded component around accounts from new Tier-1 alerts, checks cycles and hubs, and emits qualifying rings to `ring_alerts`.
+- The ring score is the mean of its top three Tier-1 edge scores. The [offline comparison](../LOG.md) showed a format-blind TGN gain on injected examples, lower recall on native rings at matched 0.1% FPR, and substantial same-stream replay variation. Live GNN rescoring is deferred until an incremental model shows a repeatable gain on native rings.
 - Ring IDs merge across intervals: a new alert that touches an existing ring's accounts extends that ring.
 - Pattern guess is rule-based on the topology (cycle closes → CYCLE, one sink with many sources → FAN-IN, and so on).
 
 ## Acceptance criteria
-- [ ] Ring alerts appear within a few seconds of the alert that completes an injected ring.
-- [ ] Ring-level recall and precision on injected rings in the live demo stream are measured, not assumed.
-- [ ] The Tier-2 latency (alert → ring alert) is reported separately from Tier 1.
+- [x] A ring update followed its triggering alert within 2.79 s in the held-out replay.
+- [x] The seed-2 replay caught 180 of 320 injected attempts. At final emission, 81.8% of distinct ring IDs held at least two transfers from an attempt.
+- [x] Tier-2 delay was 1.99 s p95, measured from triggering score to ring alert. See [ring_eval.json](../../results/ring_eval.json).
 
 ## Tests
 - Hand-built subgraphs give the expected components, cycles and pattern guess.
