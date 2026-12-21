@@ -20,7 +20,11 @@ gnn = ["torch>=2.5", "torch-geometric>=2.6"]
 stream = ["confluent-kafka>=2.3", "redis>=5.0", "fastapi>=0.110", "uvicorn>=0.29"]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=8",
+    "ruff>=0.5",
+]
 
 [build-system]
 requires = ["hatchling"]

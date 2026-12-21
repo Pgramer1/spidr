@@ -66,6 +66,22 @@ services:
       redis: {condition: service_healthy}
       processor: {condition: service_started}
 
+  api:
+    image: spidr-python
+    command: uvicorn spidr.serve.api:app --host 0.0.0.0 --port 8000
+    environment: *spidr-env
+    volumes: ["./data:/app/data:ro"]
+    ports: ["8000:8000"]
+    depends_on:
+      redpanda: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      processor: {condition: service_started}
+
+  web:
+    build: {context: ., dockerfile: web/Dockerfile}
+    ports: ["8080:80"]
+    depends_on: [api]
+
   producer:
     image: spidr-python
     # add --inject experiments/configs/demo_rings.yaml to plant rings in the replay

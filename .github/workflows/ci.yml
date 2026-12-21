@@ -9,9 +9,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --python 3.12
-      - run: uv run ruff check .
-      - run: uv run pytest -q -m "not slow"
+      - run: uv sync --python 3.12 --extra stream
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync pytest -q -m "not slow"
   web:
     runs-on: ubuntu-latest
     defaults:

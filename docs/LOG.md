@@ -2,6 +2,11 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-22 · Phase 9 · Official score API benchmark
+
+- The read-only score endpoint ran 1,000 warm keep-alive requests inside Compose after the API replica reached transaction 5,083,043 (1,351,711 graph edges). Round-trip p50 / p95 / p99 were 3.94 / 4.81 / 5.28 ms. Server p50 / p95 / p99 were 2.95 / 3.55 / 4.13 ms. [Benchmark record](../results/bench_score.json)
+- The ring view uses Tier-1 edge scores and the topology from the detector. The GNN explanation endpoint stays deferred with GNN rescoring. Feature 10 tracks the screen recording.
+
 ## 2026-12-22 · Phase 8 · Held-out Tier-2 replay
 
 - The detector uses bounded components of Tier-1 scores and topology. Rescoring with a format-blind TGN remains an offline experiment. It improved injected-ring recall in the matched-FPR stress test and reduced native-ring recall at the same operating point. The observed same-stream score variation and the lack of a verified incremental scorer weigh against serving it.
@@ -66,6 +71,29 @@ The format artifact still accounts for much of the recall on default rings. Remo
 - Reran `s1_stress.yaml` and `s2_stress_format_blind.yaml` through `spidr.synth.stress` on Python 3.12.14 with the existing CUDA Torch 2.11.0+cu128 packages. The previous interpreter path was missing, so the runtime was installed under `.venv/runtime/` and used with the existing site-packages. The demo stack stayed stopped. Local logs are in `data/stress-reruns/`.
 - [Standard results](../results/s1_stress.json) and [format-blind results](../results/s2_stress_format_blind.json) cover the same 640 planted and 88 native rings for both models. Both matched-FPR recall columns were verified against the per-ring detections in each scenario and scenario-pattern group. XGB fit and scoring took 44.1 s and 34.7 s, and TGN took 1,022.1 s and 973.8 s, respectively.
 - XGB's validation scores were identical after injection. TGN's maximum validation score changes were 0.0483 and 0.0247, with same-stream replay differences of 0.136 and 0.294, respectively. The cross-model interpretation belongs in the matched-FPR correction entry.
+
+## 2026-12-21 · Phase 9: serving API and React dashboard (feature 09, in progress)
+
+**Built**
+- `serve/api.py` (FastAPI). Background consumers fill bounded buffers (`serve/state.Feed`: 2,000 alerts, 500 rings, a 200k-account LRU of last scores, 20k latencies, 600 stats ticks) and a 1 s ticker publishes stats. SSE at `/api/stream` sends stats, alert and ring events; a slow client drops its oldest events and never blocks the feed.
+- **Graph replica.** The API keeps its own copy of the window graph: it restores the processor's warm snapshot and folds `txns` (graph updates only, no scoring). On the finished 1.02M-transfer demo topic it caught up in under a minute. Neighbourhoods and `POST /api/score` read it; the processor's state is never shared or locked.
+- `POST /api/score` is read-only (`OnlineScorer.score_readonly`). Nothing is inserted and the clock isn't advanced. Unknown accounts get ids that are in no structure. The test checks the state is unchanged and that, on the state's own clock, the features equal those of a real arrival.
+- Ring "time to detection" now counts to the ring's **first** ring alert, carried across merges. The first version used the latest update, which overstates it for rings that keep growing (one ring showed 36 h).
+- Dashboard (`web/`): Vite + React 19 + TypeScript strict, TanStack Query, Recharts, Cytoscape, HashRouter. Pages: Live, alert detail (TreeSHAP bars + 2-hop neighbourhood), account, rings, ring detail, monitoring, results. Graph and results pages are lazy-loaded. Types are generated: `scripts/export_types.py` → `openapi.json` → `openapi-typescript`. Response schemas mark defaulted fields as required so the generated types aren't optional.
+- `LiveSource` (SSE + REST) and `ReplaySource` (plays `public/demo/session.json` on a 1 s timer, looping) sit behind one interface. `bench/record_demo.py` recorded 240 s of a 600/s demo run with 320 planted rings: 239 ticks, 240 alerts, 28 rings, 233 neighbourhoods, 0.7 MB (120 kB gzipped).
+- Compose gains `api` (port 8000) and `web` (nginx, port 8080, SSE proxied unbuffered). CI gains a web job (build, lint, vitest, Playwright on the replay build), plus a Pages workflow for the replay build.
+
+**Measured**
+- **One polars thread.** Polars' default pool (16 threads) made single-row frames slow while other work loaded the machine. Inside the container, `messages_frame` for one row took 6.6 ms, and 1.3 ms with `POLARS_MAX_THREADS=1`. The read-only score went from 14.8 to 3.2 ms. Compose now sets it for every Python service. It changed the processor too: the stream's end-to-end latency at 600/s went to 8.8 ms p50 / 12.6 ms p95. Before, it was 22.7 / 34–40 ms at 200/s. Not the official bench; that reruns on an idle machine.
+- `POST /api/score`, warm, keep-alive, inside the compose network, 1,000 requests, with a GPU job running: **5.9 ms p95** round trip, 4.5 ms p95 server time, against the full 1.35M-edge window. Validation only; the official run goes in `results/bench_score.json`.
+- **Docker Desktop's Windows port proxy adds ~45 ms per request on a reused connection.** Same server: 4.2 ms p50 inside the network, 49 ms through `localhost` with keep-alive, 9 ms for a fresh curl connection. TCP_NODELAY on the client changes nothing. So API latency is measured inside the network, and host-side numbers on this machine shouldn't be quoted as server latency.
+- Live page through nginx: stats ticks every 1.01 s (max gap 1.02 s). An alert reaches the browser stream 13 ms p50, 145 ms p95, 164 ms max after being scored (25 alerts at 600/s); the p95 is mostly the API consumer's 100 ms poll.
+- Tests: 8 API tests (`TestClient`, fake feed, fixture replica), 9 vitest tests (ReplaySource, formatting), 3 Playwright smoke tests on the replay build (live feed → alert detail with graph; rings → ring graph; results).
+
+**Open**
+- Ring explanations. The ring graph is weighted by Tier-1 transfer scores for now. GNNExplainer edge importances come after the Tier-2 model decision (feature 08), which waits on the matched-FPR reruns.
+- Official `/api/score` bench on an idle machine; the screen recording.
+- The replay build is live at https://pgramer1.github.io/spidr/ (pushed ahead of the 07/08 commits at the user's request). Until the reruns land, its Results page shows the old summary, without the matched-FPR columns.
 
 ## 2026-12-21 · Phase 6b: robustness experiments (feature 11, offline)
 
