@@ -1,0 +1,1262 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "SPIDR",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/health": {
+   "get": {
+    "summary": "Health",
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/stats": {
+   "get": {
+    "summary": "Stats",
+    "operationId": "stats_api_stats_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Stats"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Stats Api Stats Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/stats/history": {
+   "get": {
+    "summary": "Stats History",
+    "operationId": "stats_history_api_stats_history_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 600,
+       "minimum": 1,
+       "default": 300,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Stats"
+         },
+         "title": "Response Stats History Api Stats History Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/alerts": {
+   "get": {
+    "summary": "Alerts",
+    "operationId": "alerts_api_alerts_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 2000,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AlertSummary"
+         },
+         "title": "Response Alerts Api Alerts Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/alerts/{txn_id}": {
+   "get": {
+    "summary": "Alert",
+    "operationId": "alert_api_alerts__txn_id__get",
+    "parameters": [
+     {
+      "name": "txn_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Txn Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlertDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/rings": {
+   "get": {
+    "summary": "Rings",
+    "operationId": "rings_api_rings_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RingSummary"
+         },
+         "title": "Response Rings Api Rings Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/rings/{ring_id}": {
+   "get": {
+    "summary": "Ring",
+    "operationId": "ring_api_rings__ring_id__get",
+    "parameters": [
+     {
+      "name": "ring_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Ring Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RingDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/accounts/{account}/neighborhood": {
+   "get": {
+    "summary": "Neighborhood",
+    "operationId": "neighborhood_api_accounts__account__neighborhood_get",
+    "parameters": [
+     {
+      "name": "account",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Account"
+      }
+     },
+     {
+      "name": "hops",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 2,
+       "minimum": 1,
+       "default": 2,
+       "title": "Hops"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Neighborhood"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/score": {
+   "post": {
+    "summary": "Score",
+    "operationId": "score_api_score_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TransferIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScoreOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/drift": {
+   "get": {
+    "summary": "Drift",
+    "operationId": "drift_api_drift_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Drift"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/stream": {
+   "get": {
+    "summary": "Stream",
+    "operationId": "stream_api_stream_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/metrics": {
+   "get": {
+    "summary": "Metrics",
+    "operationId": "metrics_metrics_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AlertDetail": {
+    "properties": {
+     "txn_id": {
+      "type": "integer",
+      "title": "Txn Id"
+     },
+     "ts": {
+      "type": "integer",
+      "title": "Ts"
+     },
+     "src": {
+      "type": "string",
+      "title": "Src"
+     },
+     "dst": {
+      "type": "string",
+      "title": "Dst"
+     },
+     "amount_usd": {
+      "type": "number",
+      "title": "Amount Usd"
+     },
+     "format": {
+      "type": "string",
+      "title": "Format"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "threshold": {
+      "type": "number",
+      "title": "Threshold"
+     },
+     "top_features": {
+      "items": {
+       "$ref": "#/components/schemas/Contribution"
+      },
+      "type": "array",
+      "title": "Top Features"
+     },
+     "produced_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Produced At"
+     },
+     "scored_at": {
+      "type": "number",
+      "title": "Scored At"
+     },
+     "is_laundering": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Laundering"
+     },
+     "pattern": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pattern"
+     }
+    },
+    "type": "object",
+    "required": [
+     "txn_id",
+     "ts",
+     "src",
+     "dst",
+     "amount_usd",
+     "format",
+     "score",
+     "threshold",
+     "top_features",
+     "produced_at",
+     "scored_at",
+     "is_laundering",
+     "pattern"
+    ],
+    "title": "AlertDetail"
+   },
+   "AlertSummary": {
+    "properties": {
+     "txn_id": {
+      "type": "integer",
+      "title": "Txn Id"
+     },
+     "ts": {
+      "type": "integer",
+      "title": "Ts"
+     },
+     "src": {
+      "type": "string",
+      "title": "Src"
+     },
+     "dst": {
+      "type": "string",
+      "title": "Dst"
+     },
+     "amount_usd": {
+      "type": "number",
+      "title": "Amount Usd"
+     },
+     "format": {
+      "type": "string",
+      "title": "Format"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     }
+    },
+    "type": "object",
+    "required": [
+     "txn_id",
+     "ts",
+     "src",
+     "dst",
+     "amount_usd",
+     "format",
+     "score"
+    ],
+    "title": "AlertSummary"
+   },
+   "Contribution": {
+    "properties": {
+     "feature": {
+      "type": "string",
+      "title": "Feature"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "contribution": {
+      "type": "number",
+      "title": "Contribution"
+     }
+    },
+    "type": "object",
+    "required": [
+     "feature",
+     "value",
+     "contribution"
+    ],
+    "title": "Contribution"
+   },
+   "Drift": {
+    "properties": {
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     },
+     "window": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Window"
+     },
+     "features": {
+      "items": {
+       "$ref": "#/components/schemas/DriftFeature"
+      },
+      "type": "array",
+      "title": "Features"
+     },
+     "updated": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated"
+     }
+    },
+    "type": "object",
+    "required": [
+     "available",
+     "window",
+     "features",
+     "updated"
+    ],
+    "title": "Drift"
+   },
+   "DriftFeature": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "psi": {
+      "type": "number",
+      "title": "Psi"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "psi",
+     "status"
+    ],
+    "title": "DriftFeature"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Health": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "replica_ready": {
+      "type": "boolean",
+      "title": "Replica Ready"
+     },
+     "replica_txn_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replica Txn Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "replica_ready",
+     "replica_txn_id"
+    ],
+    "title": "Health"
+   },
+   "NeighborEdge": {
+    "properties": {
+     "src": {
+      "type": "string",
+      "title": "Src"
+     },
+     "dst": {
+      "type": "string",
+      "title": "Dst"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "flagged": {
+      "type": "boolean",
+      "title": "Flagged"
+     }
+    },
+    "type": "object",
+    "required": [
+     "src",
+     "dst",
+     "count",
+     "flagged"
+    ],
+    "title": "NeighborEdge"
+   },
+   "NeighborNode": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "last_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Score"
+     },
+     "alerts": {
+      "type": "integer",
+      "title": "Alerts"
+     },
+     "center": {
+      "type": "boolean",
+      "title": "Center"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "last_score",
+     "alerts",
+     "center"
+    ],
+    "title": "NeighborNode"
+   },
+   "Neighborhood": {
+    "properties": {
+     "account": {
+      "type": "string",
+      "title": "Account"
+     },
+     "hops": {
+      "type": "integer",
+      "title": "Hops"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/NeighborNode"
+      },
+      "type": "array",
+      "title": "Nodes"
+     },
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/NeighborEdge"
+      },
+      "type": "array",
+      "title": "Edges"
+     },
+     "truncated": {
+      "type": "boolean",
+      "title": "Truncated"
+     }
+    },
+    "type": "object",
+    "required": [
+     "account",
+     "hops",
+     "nodes",
+     "edges",
+     "truncated"
+    ],
+    "title": "Neighborhood"
+   },
+   "RingDetail": {
+    "properties": {
+     "ring_id": {
+      "type": "integer",
+      "title": "Ring Id"
+     },
+     "pattern_guess": {
+      "type": "string",
+      "title": "Pattern Guess"
+     },
+     "ring_score": {
+      "type": "number",
+      "title": "Ring Score"
+     },
+     "n_accounts": {
+      "type": "integer",
+      "title": "N Accounts"
+     },
+     "n_transfers": {
+      "type": "integer",
+      "title": "N Transfers"
+     },
+     "n_alerts": {
+      "type": "integer",
+      "title": "N Alerts"
+     },
+     "first_seen": {
+      "type": "integer",
+      "title": "First Seen"
+     },
+     "first_detected_ts": {
+      "type": "integer",
+      "title": "First Detected Ts"
+     },
+     "detected_ts": {
+      "type": "integer",
+      "title": "Detected Ts"
+     },
+     "ttd_h": {
+      "type": "number",
+      "title": "Ttd H"
+     },
+     "accounts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Accounts"
+     },
+     "txn_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Txn Ids"
+     },
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/RingEdge"
+      },
+      "type": "array",
+      "title": "Edges"
+     },
+     "cycles": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Cycles"
+     },
+     "fan_in_hubs": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Fan In Hubs"
+     },
+     "fan_out_hubs": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Fan Out Hubs"
+     },
+     "merged_from": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Merged From"
+     },
+     "truth_laundering_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Truth Laundering Share"
+     },
+     "truth_attempts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Truth Attempts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ring_id",
+     "pattern_guess",
+     "ring_score",
+     "n_accounts",
+     "n_transfers",
+     "n_alerts",
+     "first_seen",
+     "first_detected_ts",
+     "detected_ts",
+     "ttd_h",
+     "accounts",
+     "txn_ids",
+     "edges",
+     "cycles",
+     "fan_in_hubs",
+     "fan_out_hubs",
+     "merged_from",
+     "truth_laundering_share",
+     "truth_attempts"
+    ],
+    "title": "RingDetail"
+   },
+   "RingEdge": {
+    "properties": {
+     "txn_id": {
+      "type": "integer",
+      "title": "Txn Id"
+     },
+     "ts": {
+      "type": "integer",
+      "title": "Ts"
+     },
+     "src": {
+      "type": "string",
+      "title": "Src"
+     },
+     "dst": {
+      "type": "string",
+      "title": "Dst"
+     },
+     "amount_usd": {
+      "type": "number",
+      "title": "Amount Usd"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     }
+    },
+    "type": "object",
+    "required": [
+     "txn_id",
+     "ts",
+     "src",
+     "dst",
+     "amount_usd",
+     "score"
+    ],
+    "title": "RingEdge"
+   },
+   "RingSummary": {
+    "properties": {
+     "ring_id": {
+      "type": "integer",
+      "title": "Ring Id"
+     },
+     "pattern_guess": {
+      "type": "string",
+      "title": "Pattern Guess"
+     },
+     "ring_score": {
+      "type": "number",
+      "title": "Ring Score"
+     },
+     "n_accounts": {
+      "type": "integer",
+      "title": "N Accounts"
+     },
+     "n_transfers": {
+      "type": "integer",
+      "title": "N Transfers"
+     },
+     "n_alerts": {
+      "type": "integer",
+      "title": "N Alerts"
+     },
+     "first_seen": {
+      "type": "integer",
+      "title": "First Seen"
+     },
+     "first_detected_ts": {
+      "type": "integer",
+      "title": "First Detected Ts"
+     },
+     "detected_ts": {
+      "type": "integer",
+      "title": "Detected Ts"
+     },
+     "ttd_h": {
+      "type": "number",
+      "title": "Ttd H"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ring_id",
+     "pattern_guess",
+     "ring_score",
+     "n_accounts",
+     "n_transfers",
+     "n_alerts",
+     "first_seen",
+     "first_detected_ts",
+     "detected_ts",
+     "ttd_h"
+    ],
+    "title": "RingSummary"
+   },
+   "ScoreOut": {
+    "properties": {
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "alert": {
+      "type": "boolean",
+      "title": "Alert"
+     },
+     "threshold": {
+      "type": "number",
+      "title": "Threshold"
+     },
+     "top_features": {
+      "items": {
+       "$ref": "#/components/schemas/Contribution"
+      },
+      "type": "array",
+      "title": "Top Features"
+     },
+     "graph_ts": {
+      "type": "integer",
+      "title": "Graph Ts"
+     },
+     "elapsed_ms": {
+      "type": "number",
+      "title": "Elapsed Ms"
+     }
+    },
+    "type": "object",
+    "required": [
+     "score",
+     "alert",
+     "threshold",
+     "top_features",
+     "graph_ts",
+     "elapsed_ms"
+    ],
+    "title": "ScoreOut"
+   },
+   "Stats": {
+    "properties": {
+     "t": {
+      "type": "number",
+      "title": "T"
+     },
+     "throughput": {
+      "type": "number",
+      "title": "Throughput"
+     },
+     "alert_rate": {
+      "type": "number",
+      "title": "Alert Rate"
+     },
+     "p50_ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P50 Ms"
+     },
+     "p95_ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P95 Ms"
+     },
+     "p99_ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P99 Ms"
+     },
+     "processed": {
+      "type": "integer",
+      "title": "Processed"
+     },
+     "alerts": {
+      "type": "integer",
+      "title": "Alerts"
+     },
+     "rings": {
+      "type": "integer",
+      "title": "Rings"
+     },
+     "stream_ts": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stream Ts"
+     },
+     "graph_edges": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Graph Edges"
+     }
+    },
+    "type": "object",
+    "required": [
+     "t",
+     "throughput",
+     "alert_rate",
+     "p50_ms",
+     "p95_ms",
+     "p99_ms",
+     "processed",
+     "alerts",
+     "rings",
+     "stream_ts",
+     "graph_edges"
+    ],
+    "title": "Stats"
+   },
+   "TransferIn": {
+    "properties": {
+     "ts": {
+      "type": "integer",
+      "title": "Ts",
+      "description": "epoch seconds"
+     },
+     "from_bank": {
+      "type": "integer",
+      "title": "From Bank"
+     },
+     "from_account": {
+      "type": "string",
+      "title": "From Account"
+     },
+     "to_bank": {
+      "type": "integer",
+      "title": "To Bank"
+     },
+     "to_account": {
+      "type": "string",
+      "title": "To Account"
+     },
+     "amount_paid": {
+      "type": "number",
+      "title": "Amount Paid"
+     },
+     "payment_currency": {
+      "type": "string",
+      "title": "Payment Currency"
+     },
+     "amount_received": {
+      "type": "number",
+      "title": "Amount Received"
+     },
+     "receiving_currency": {
+      "type": "string",
+      "title": "Receiving Currency"
+     },
+     "payment_format": {
+      "type": "string",
+      "title": "Payment Format"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ts",
+     "from_bank",
+     "from_account",
+     "to_bank",
+     "to_account",
+     "amount_paid",
+     "payment_currency",
+     "amount_received",
+     "receiving_currency",
+     "payment_format"
+    ],
+    "title": "TransferIn",
+    "description": "One transfer in the IBM AML schema (amounts in their own currencies)."
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  }
+ }
+}
