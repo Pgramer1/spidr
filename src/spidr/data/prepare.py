@@ -19,7 +19,7 @@ from spidr.data.ibm_aml import (
 from spidr.data.splits import Split, chronological_split, elliptic_split
 from spidr.features import elliptic_graph as eg
 from spidr.features.online import FEATURES, GROUPS, replay
-from spidr.features.tabular import ibm_tabular_features
+from spidr.features.tabular import TABULAR_GROUPS, ibm_tabular_features
 
 
 @dataclass
@@ -157,14 +157,19 @@ def compute_graph_features(df: pl.DataFrame, window_h: int) -> pl.DataFrame:
 
 
 def parse_feature_spec(spec: str) -> tuple[list[str], int, list[str]]:
-    """'tabular+graph@24h-cycle' -> (['tabular', 'graph'], 24, ['cycle'])."""
+    """'tabular+graph@24h-cycle' -> (['tabular', 'graph'], 24, ['cycle']).
+
+    Dropped groups are graph groups (``online.GROUPS``) or tabular ones (``TABULAR_GROUPS``).
+    """
     base, *drop = spec.split("-")
     window_h = 72
     if "@" in base:
         base, win = base.split("@")
         window_h = int(win.removesuffix("h"))
     parts = base.split("+")
-    unknown = (set(parts) - {"tabular", "graph"}) | (set(drop) - GROUPS.keys())
+    unknown = (set(parts) - {"tabular", "graph"}) | (
+        set(drop) - GROUPS.keys() - TABULAR_GROUPS.keys()
+    )
     if unknown:
         raise ValueError(f"unknown feature parts {sorted(unknown)} in {spec!r}")
     return parts, window_h, drop
@@ -187,12 +192,13 @@ def prepare_ibm_frame(
     frames = []
     if "tabular" in parts:
         currencies = sorted(set(df["payment_currency"]) | set(df["receiving_currency"]))
-        frames.append(ibm_tabular_features(df, currencies))
+        tab = ibm_tabular_features(df, currencies)
+        frames.append(tab.drop([c for grp in drop for c in TABULAR_GROUPS.get(grp, [])]))
     if "graph" in parts:
         if graph is None:
             graph = load_graph_features(df, variant, window_h)
         g = graph.drop("txn_id")
-        dropped = [c for grp in drop for c in GROUPS[grp]]
+        dropped = [c for grp in drop for c in GROUPS.get(grp, [])]
         frames.append(g.drop(dropped))
     feats = pl.concat(frames, how="horizontal")
     s = df["split"].to_numpy()

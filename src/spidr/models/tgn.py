@@ -28,7 +28,7 @@ from torch import nn
 from torch_geometric.nn import TransformerConv
 from torch_geometric.nn.models.tgn import LastNeighborLoader, TimeEncoder
 
-from spidr.models.gnn_static import DEVICE, _pr_auc, _seed, _standardize
+from spidr.models.gnn_static import DEVICE, _apply_scaler, _fit_scaler, _pr_auc, _seed
 
 HOUR = 3600.0
 
@@ -59,6 +59,14 @@ class TGNNet(nn.Module):
         self.register_buffer("memory", torch.zeros(n_nodes, memory_dim))
         self.register_buffer("last_update", torch.zeros(n_nodes))
         self.register_buffer("pend_e", torch.full((n_nodes,), -1, dtype=torch.long))
+
+    def resize(self, n_nodes: int) -> None:
+        """New account set (another stream): memory is per account state, not weights."""
+        dev = self.memory.device
+        self.n_nodes = n_nodes
+        self.memory = torch.zeros(n_nodes, self.memory_dim, device=dev)
+        self.last_update = torch.zeros(n_nodes, device=dev)
+        self.pend_e = torch.full((n_nodes,), -1, dtype=torch.long, device=dev)
 
     def reset_state(self) -> None:
         self.memory.zero_()
@@ -121,11 +129,14 @@ class TGN:
         self.max_epochs, self.patience = max_epochs, patience
         self.best_epoch = -1
         self.log: list[dict] = []
+        self.scaler: tuple | None = None  # fit on the training stream's train rows, then frozen
 
     def _setup(self, data) -> None:
         m = data.meta
         self.n_nodes = int(max(m["src"].max(), m["dst"].max())) + 1
-        self.attr = torch.as_tensor(_standardize(data.X, data.split.train), device=DEVICE)
+        if self.scaler is None:
+            self.scaler = _fit_scaler(data.X, data.split.train)
+        self.attr = torch.as_tensor(_apply_scaler(data.X, self.scaler), device=DEVICE)
         self.src = torch.as_tensor(np.asarray(m["src"], dtype=np.int64), device=DEVICE)
         self.dst = torch.as_tensor(np.asarray(m["dst"], dtype=np.int64), device=DEVICE)
         ts = np.asarray(m["ts"], dtype=np.float64)
@@ -174,6 +185,7 @@ class TGN:
 
     def fit_graph(self, data) -> TGN:
         _seed(self.seed)
+        self.scaler = None
         self._setup(data)
         sp = data.split
         train_end = int(np.nonzero(sp.train)[0].max()) + 1
@@ -237,9 +249,9 @@ class TGN:
         sp = data.split
         end = int(np.nonzero(sp.test)[0].max()) + 1
         out = np.zeros(len(data.y), dtype=np.float32)
-        self._setup(data)  # may be a different stream (e.g. with injected rings)
+        self._setup(data)  # may be another stream (injected rings, LI-Small)
         if self.n_nodes != self.net.n_nodes:
-            raise ValueError("stream has a different account set than the training stream")
+            self.net.resize(self.n_nodes)  # memory is reset below anyway
         self._reset()
         t0 = time.perf_counter()
         self._run_eval(0, end, out)

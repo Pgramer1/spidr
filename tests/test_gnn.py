@@ -130,3 +130,15 @@ def test_elliptic_gnn_runs():
         s = m.predict_graph(data)
         assert s.shape == (lab.sum(),) and np.isfinite(s).all()
         assert m.embeddings(data).shape[0] == lab.sum()
+
+
+def test_edge_gnn_predicts_the_stream_it_is_given():
+    data = _edge_stream()
+    other = _edge_stream(n_acc=350, seed=3)
+    m = IBMEdgeGNN(seed=0, hidden=16, window_h=24, chunk_min=60, max_epochs=1, patience=1)
+    m.fit_graph(data)
+    mu = m.scaler[0].copy()
+    s_own, s_other = m.predict_graph(data), m.predict_graph(other)
+    assert np.array_equal(m.scaler[0], mu)  # frozen at fit time
+    assert not np.allclose(s_own[data.split.test], s_other[other.split.test])
+    np.testing.assert_allclose(m.predict_graph(data), s_own, atol=1e-6)

@@ -1,6 +1,6 @@
 # 11 · Robustness, drift monitoring and explainability
 
-**Status:** ⬜ not started · **Depends on:** 02, 03, 04 (the experiments); 07, 09 (the live monitoring)
+**Status:** 🟨 in progress (format-blind done; shift experiments running) · **Depends on:** 02, 03, 04 (the experiments); 07, 09 (the live monitoring)
 
 ## Goal
 Show that the system holds up, or fails in a way we can see coming, when fraud changes. Every alert should also carry a reason an analyst can act on.

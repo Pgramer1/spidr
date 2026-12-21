@@ -57,3 +57,19 @@ def test_tgn_events_within_a_batch_do_not_see_each_other():
     X2[1799] += 5  # last row of the batch [1600, 1800)
     s2 = _scores(m, Prepared(X2, data.y, data.split, data.feature_names, data.meta))
     assert np.allclose(s1[1600:1799], s2[1600:1799], atol=1e-6)
+
+
+def test_tgn_scores_another_stream_with_frozen_scaler():
+    """HI -> LI transfer: a new account set resizes memory, standardisation stays the train one."""
+    data = _edge_stream()
+    other = _edge_stream(n_acc=350, seed=3)
+    other.X[:] += 3.0  # a shifted feature distribution must not refit the scaler
+    m = TGN(seed=0, batch_size=200, memory_dim=16, time_dim=8, emb_dim=16, max_epochs=1)
+    m.fit_graph(data)
+    mu, sd = (a.copy() for a in m.scaler)
+    s = m.predict_graph(other)
+    assert np.isfinite(s).all() and s[other.split.test].std() > 0
+    assert m.net.memory.shape[0] == m.n_nodes > 200
+    assert np.array_equal(m.scaler[0], mu) and np.array_equal(m.scaler[1], sd)
+    m.fit_graph(data)  # refitting refits the scaler on the new training stream
+    assert np.allclose(m.scaler[0], mu)

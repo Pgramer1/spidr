@@ -1,0 +1,15 @@
+# Feature 11: format-blind ladder. Every AMLworld laundering attempt is ACH, so payment
+# format is a dataset artifact; '-format' drops the fmt_* one-hots (graph features never
+# see the format). Compare with r0_ibm / r1_ibm / r2_ibm / r3_ibm.
+name: x1_format_blind
+dataset: ibm_aml
+variant: HI-Small
+data_root: data/raw/ibm_aml
+seeds: [0, 1, 2, 3, 4]
+runs:
+  - {model: lr, seeds: [0], features: tabular+graph-format, label: "LR (tabular + graph, format-blind)"}
+  - {model: xgb, features: tabular-format, label: "XGB (tabular, format-blind)"}
+  - {model: xgb, features: tabular+graph-format, label: "XGB (tabular + graph, format-blind)"}
+  - {model: tgn, seeds: [0, 1, 2], features: tabular+graph-format, label: "TGN (tabular + R1 graph, format-blind)"}
+  - {model: edge_gnn, seeds: [0, 1], features: tabular+graph-format, params: {max_epochs: 15, patience: 4},
+     label: "Edge GNN (tabular + R1 graph, format-blind)"}

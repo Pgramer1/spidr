@@ -878,5 +878,160 @@
       "mean": 8944124.713422075,
       "std": 0.0
     }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "x1_format_blind",
+    "label": "LR (tabular + graph, format-blind)",
+    "n_seeds": 1,
+    "test_pr_auc": {
+      "mean": 0.007524431963747663,
+      "std": 0.0
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.1137357830271216,
+      "std": 0.0
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.04024496937882765,
+      "std": 0.0
+    },
+    "test_f1": {
+      "mean": 0.017765042979942695,
+      "std": 0.0
+    },
+    "test_cost_usd": {
+      "mean": 4939488.986203544,
+      "std": 0.0
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "x1_format_blind",
+    "label": "XGB (tabular, format-blind)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.008241000686687473,
+      "std": 0.0003749614386247228
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.08538932633420823,
+      "std": 0.0373511706739391
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.025546806649168852,
+      "std": 0.0012858213872877582
+    },
+    "test_f1": {
+      "mean": 0.028007860333676193,
+      "std": 0.0013338899632066097
+    },
+    "test_cost_usd": {
+      "mean": 5250435.967763769,
+      "std": 116143.10889242287
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "x1_format_blind",
+    "label": "XGB (tabular + graph, format-blind)",
+    "n_seeds": 5,
+    "test_pr_auc": {
+      "mean": 0.32128792880793333,
+      "std": 0.017066005348253088
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.626771653543307,
+      "std": 0.0072484042614901125
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.46421697287839025,
+      "std": 0.007598967891726484
+    },
+    "test_f1": {
+      "mean": 0.4203578121395868,
+      "std": 0.005936860822809177
+    },
+    "test_cost_usd": {
+      "mean": 2642346.615487661,
+      "std": 107155.15262391363
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "x1_format_blind",
+    "label": "TGN (tabular + R1 graph, format-blind)",
+    "n_seeds": 3,
+    "test_pr_auc": {
+      "mean": 0.27658618963070464,
+      "std": 0.00939520170023103
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.8086905803441237,
+      "std": 0.0072965855953320575
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.5715952172645086,
+      "std": 0.002886991815868072
+    },
+    "test_f1": {
+      "mean": 0.20077508560909055,
+      "std": 0.04447167626534913
+    },
+    "test_cost_usd": {
+      "mean": 2426562.0279501346,
+      "std": 107161.76822437297
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
+  },
+  {
+    "dataset": "ibm_aml",
+    "variant": "HI-Small",
+    "experiment": "x1_format_blind",
+    "label": "Edge GNN (tabular + R1 graph, format-blind)",
+    "n_seeds": 2,
+    "test_pr_auc": {
+      "mean": 0.2728521391135763,
+      "std": 0.021557950197621162
+    },
+    "test_recall@fpr0.01": {
+      "mean": 0.7252843394575679,
+      "std": 0.0017497812773403232
+    },
+    "test_recall@fpr0.001": {
+      "mean": 0.5603674540682415,
+      "std": 0.003062117235345607
+    },
+    "test_f1": {
+      "mean": 0.1849141929954734,
+      "std": 0.02919160045540818
+    },
+    "test_cost_usd": {
+      "mean": 2800742.1447861837,
+      "std": 12529.305156539194
+    },
+    "test_cost_flag_none_usd": {
+      "mean": 8944124.713422075,
+      "std": 0.0
+    }
   }
 ]

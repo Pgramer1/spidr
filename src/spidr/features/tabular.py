@@ -5,6 +5,9 @@ from __future__ import annotations
 import polars as pl
 
 PAYMENT_FORMATS = ["ACH", "Bitcoin", "Cash", "Cheque", "Credit Card", "Reinvestment", "Wire"]
+# Droppable tabular groups ('tabular+graph-format'). Every AMLworld laundering attempt is
+# ACH, so the format one-hots are a dataset artifact the format-blind model must not see.
+TABULAR_GROUPS: dict[str, list[str]] = {"format": [f"fmt_{f}" for f in PAYMENT_FORMATS]}
 
 
 def ibm_tabular_features(df: pl.DataFrame, currencies: list[str]) -> pl.DataFrame:

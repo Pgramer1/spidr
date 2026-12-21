@@ -117,3 +117,21 @@ def test_parse_feature_spec():
     )
     with pytest.raises(ValueError):
         parse_feature_spec("tabular+graph-nope")
+
+
+def test_format_blind_feature_spec_drops_only_format_columns(workdir):
+    from spidr.data.prepare import parse_feature_spec, prepare_ibm
+    from spidr.features.online import FEATURES
+
+    assert parse_feature_spec("tabular+graph-format") == (["tabular", "graph"], 72, ["format"])
+    (workdir / "ibm").mkdir()
+    _write_ibm(workdir / "ibm", np.random.default_rng(2), n=300)
+    full = prepare_ibm("ibm", "TEST", "tabular+graph@24h")
+    blind = prepare_ibm("ibm", "TEST", "tabular+graph@24h-format-cycle")
+    assert not any(c.startswith("fmt_") for c in blind.feature_names)
+    assert "cycle_len" not in blind.feature_names
+    kept = [c for c in full.feature_names if not c.startswith("fmt_") and c != "cycle_len"]
+    assert blind.feature_names == kept
+    idx = [full.feature_names.index(c) for c in kept]
+    np.testing.assert_array_equal(blind.X, full.X[:, idx])
+    assert set(FEATURES) - {"cycle_len"} <= set(blind.feature_names)

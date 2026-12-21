@@ -1,0 +1,23 @@
+# Feature 11 format-blind stress test: s1_stress with the payment-format one-hots removed
+# from training and scoring. Same seed, so the same 640 rings are injected as in s1.
+# Unset knobs come from a native train-period attempt of the same pattern.
+name: s2_stress_format_blind
+variant: HI-Small
+data_root: data/raw/ibm_aml
+features: tabular+graph-format
+seed: 0
+rings_per_pattern: 8
+models:
+  - {model: xgb, label: "XGB (tabular + graph, format-blind)"}
+  - {model: tgn, label: "TGN (tabular + graph, format-blind)"}
+scenarios:
+  - {name: default}
+  - {name: speed_1h, duration_h: 1}
+  - {name: speed_6h, duration_h: 6}
+  - {name: speed_24h, duration_h: 24}
+  - {name: speed_48h, duration_h: 48}
+  - {name: camouflage_5, camouflage: 5}
+  - {name: camouflage_20, camouflage: 20}
+  - {name: format_mix, payment_format: background}
+  - {name: structuring, structuring: true}
+  - {name: adversarial, duration_h: 48, camouflage: 20, payment_format: background}

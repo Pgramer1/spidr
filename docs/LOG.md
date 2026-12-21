@@ -2,6 +2,51 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-21 · Phase 6a: format-blind models (feature 11, offline)
+
+**Setup**
+- New feature-spec drop token `-format` removes the 7 `fmt_*` one-hots. Graph features never see the payment format, so `tabular+graph-format` is the whole format-blind R1 input.
+- Ladder retrained on HI-Small (`x1_format_blind`), and the feature 06 stress test rerun format-blind (`s2_stress_format_blind`, same seed, so the same 640 injected rings).
+- TGN and the edge GNN now freeze their input standardisation at fit time. Previously the edge GNN's `predict_graph` ignored its argument and rescored the training stream, so it couldn't score another stream. Same-stream results are unchanged (the stats come from the same train rows).
+
+**IBM AML HI-Small, test (original → format-blind)**
+
+| Model | Seeds | PR-AUC | R@1%FPR | R@0.1%FPR | F1 | Cost |
+|---|---|---|---|---|---|---|
+| XGB tabular (R0) | 5 | 0.068 → **0.008 ± 0.000** | 0.470 → 0.085 | 0.123 → 0.026 | 0.146 → 0.028 | $2.29M → $5.25M |
+| XGB tabular + graph (R1) | 5 | 0.498 → **0.321 ± 0.017** | 0.757 → 0.627 | 0.561 → 0.464 | 0.543 → 0.420 | $1.53M → $2.64M |
+| Edge GNN + R1 (R2) | 2 | 0.486 → 0.273 ± 0.022 | 0.780 → 0.725 | 0.580 → 0.560 | 0.519 → 0.185 | $1.47M → $2.80M |
+| TGN + R1 (R3) | 3 | 0.427 → 0.277 ± 0.009 | 0.836 → **0.809** | 0.596 → **0.572** | 0.437 → 0.201 | $1.38M → **$2.43M** |
+| LR tabular + graph | 1 | 0.020 → 0.008 | 0.306 → 0.114 | 0.086 → 0.040 | | $2.93M → $4.94M |
+
+- **Almost all of the tabular signal was the format artifact.** Without it R0 is near the 0.001 base rate (PR-AUC 0.008). Its top features become amount, self-transfer and hour.
+- **The graph lift is larger without the cue:** 0.008 → 0.321 PR-AUC (40×) against 0.068 → 0.498 (7.3×) with it. About two thirds of R1's PR-AUC survives without format. Top features: `pair_prev`, `self_transfer`, time since last out/in, amount.
+- **Format mostly buys top-of-ranking purity.** PR-AUC and F1 fall hard for every model (F1 of the GNNs to about 0.2). Recall at the operating points falls much less, and for the GNNs hardly at all: TGN keeps 0.809 of 0.836 at 1% FPR and 0.572 of 0.596 at 0.1%.
+- **Format-blind, the GNNs beat XGB at the operating points.** TGN is 0.18 ahead at 1% FPR (0.809 vs 0.627), 0.11 at 0.1%, and $0.21M cheaper. Per pattern at 1% FPR, TGN catches 97–100% of listed-attempt transfers, against 76–89% for XGB. Unlisted laundering: TGN 0.54, edge GNN 0.37, XGB 0.33.
+- With format, XGB had the best PR-AUC and F1. Without it, no model wins everywhere: XGB still has the best PR-AUC (0.321) and F1 (0.420), and TGN has the best recall and cost.
+
+**Stress test, ring recall (k=2 at 0.1% FPR, 64 rings per scenario, SE ≈ 0.06)**
+
+| Scenario | XGB R1 | XGB format-blind | TGN + R1 | TGN format-blind |
+|---|---|---|---|---|
+| default (ACH) | 0.70 | 0.39 | 0.77 | 0.80 |
+| speed 1h | 0.48 | 0.23 | 0.75 | 0.80 |
+| camouflage 20 | 0.70 | 0.33 | 0.92 | 0.86 |
+| **format mix** | **0.16** | 0.36 | **0.14** | **0.78** |
+| **adversarial** | **0.19** | 0.36 | 0.44 | **0.94** |
+| native attempts in test (88) | 0.92 | 0.83 | 0.94 | 0.90 |
+
+- **Format-blind models are format-invariant by construction:** default and format-mix rings differ only in format, and their recall now matches (0.39 / 0.36 for XGB, 0.80 / 0.78 for TGN).
+- **XGB pays for it.** Injected ACH rings drop from 0.70 to 0.39, so for XGB the cue was doing much of the ring detection. Native attempts barely drop (0.92 → 0.83). Native laundering accounts seem to look unusual beyond the attempt, which hijacked accounts don't.
+- **TGN doesn't pay for it.** Format-blind TGN catches 78–94% of rings in *every* scenario, the format-mix and adversarial ones included (0.14 → 0.78, 0.44 → 0.94). Median time to detection at 0.1% FPR is about 0h. This is the strongest evidence yet for TGN as the Tier-2 model.
+- **Caveat, TGN replay noise:** in this run the max score change between two replays of the *same* stream was 0.315 (0.05 in the original s1 run). It's a max over 5M scores and the distribution wasn't recorded, so the TGN ring numbers carry extra uncertainty beyond the binomial SE. Feature 08 should record replay-noise quantiles and repeat the ring metric over replays.
+- **Caveat, format-blind isn't proxy-free.** An XGB trained to predict `ACH` from the format-blind features on normal train traffic reaches ROC-AUC 0.854 on normal val traffic (AP 0.60 at 12% ACH), mainly through `same_currency`, `self_transfer` and velocity features (scratch diagnostic, seed 0). The direct cue is gone, but ACH still correlates with behaviour. Among laundering transfers ACH is separable at 0.98 ROC-AUC, because the non-ACH laundering is almost all unlisted and behaves differently.
+- Checked and ruled out: injected amounts aren't rounded to cents, but `whole_amount` and `round_100` are rare in every class (≈1%), so they can't flag injected rings.
+
+**Decision**
+- **Tier 1 stays the original XGB R1.** It is the best model on the data as given, and the format cue is legitimate for this dataset. The write-up must say that about a third of its PR-AUC rests on a simulator artifact.
+- **The leading Tier-2 candidate is now format-blind TGN.** It's the most robust ring detector in every stress scenario and gives up little recall on the real test set. The final choice is still made in feature 08, on ring metrics with replay noise measured.
+
 ## 2026-12-21 · Phase 5: ring injector + stress tests (feature 06 ✅)
 
 **Native attempt statistics (HI-Small, all periods)**

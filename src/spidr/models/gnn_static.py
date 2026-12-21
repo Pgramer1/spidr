@@ -31,11 +31,20 @@ def _seed(seed: int) -> None:
     np.random.seed(seed)
 
 
-def _standardize(X: np.ndarray, fit_rows: np.ndarray, clip: float = 10.0) -> np.ndarray:
-    X = np.nan_to_num(X.astype(np.float32))
-    mu, sd = X[fit_rows].mean(0), X[fit_rows].std(0)
+def _fit_scaler(X: np.ndarray, fit_rows: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    Xf = np.nan_to_num(X[fit_rows].astype(np.float32))
+    mu, sd = Xf.mean(0), Xf.std(0)
     sd[sd < 1e-6] = 1.0
-    return np.clip((X - mu) / sd, -clip, clip).astype(np.float32)
+    return mu, sd
+
+
+def _apply_scaler(X: np.ndarray, scaler: tuple, clip: float = 10.0) -> np.ndarray:
+    mu, sd = scaler
+    return np.clip((np.nan_to_num(X.astype(np.float32)) - mu) / sd, -clip, clip).astype(np.float32)
+
+
+def _standardize(X: np.ndarray, fit_rows: np.ndarray, clip: float = 10.0) -> np.ndarray:
+    return _apply_scaler(X, _fit_scaler(X, fit_rows), clip)
 
 
 def _pr_auc(y: np.ndarray, s: np.ndarray) -> float:
@@ -315,12 +324,15 @@ class IBMEdgeGNN:
         self.k1, self.k2 = k1, k2
         self.best_epoch = -1
         self.log: list[dict] = []
+        self.scaler: tuple | None = None  # fit on the training stream's train rows, then frozen
 
     def _setup(self, data) -> None:
         m = data.meta
         self.ts = m["ts"]
         self.n_nodes = int(max(m["src"].max(), m["dst"].max())) + 1
-        attr = _standardize(data.X, data.split.train)
+        if self.scaler is None:
+            self.scaler = _fit_scaler(data.X, data.split.train)
+        attr = _apply_scaler(data.X, self.scaler)
         self.attr = torch.as_tensor(attr, device=DEVICE)
         self.src = torch.as_tensor(np.asarray(m["src"], dtype=np.int64), device=DEVICE)
         self.dst = torch.as_tensor(np.asarray(m["dst"], dtype=np.int64), device=DEVICE)
@@ -378,6 +390,7 @@ class IBMEdgeGNN:
 
     def fit_graph(self, data) -> IBMEdgeGNN:
         _seed(self.seed)
+        self.scaler = None
         self._setup(data)
         y = torch.as_tensor(data.y, dtype=torch.float32, device=DEVICE)
         self.model = EdgeGNN(data.X.shape[1], self.hidden, self.layers).to(DEVICE)
@@ -429,4 +442,6 @@ class IBMEdgeGNN:
         return self
 
     def predict_graph(self, data) -> np.ndarray:
+        """Score val + test of ``data``, which may be another stream (e.g. LI-Small)."""
+        self._setup(data)
         return self._score(data.split.val | data.split.test)
