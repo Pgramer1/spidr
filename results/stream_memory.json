@@ -1,0 +1,8 @@
+{
+  "replay": "official-seed-2",
+  "method": "docker stats --no-stream after replay and clean processor snapshot",
+  "processor_memory": "933.4MiB / 17.56GiB",
+  "snapshot_bytes": 71591174,
+  "graph_edges": 1351711,
+  "last_txn_id": 5083043
+}

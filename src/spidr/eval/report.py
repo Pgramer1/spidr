@@ -110,10 +110,110 @@ def update_readme(markdown: str, readme: str | Path = "README.md") -> None:
     p.write_text(new, encoding="utf-8")
 
 
+def benchmark_markdown(results_dir: Path) -> str:
+    parts: list[str] = []
+    latency = results_dir / "bench_latency.json"
+    if latency.exists():
+        by_mode: dict[int, list[dict]] = defaultdict(list)
+        for sweep in json.loads(latency.read_text(encoding="utf-8")):
+            by_mode[sweep["batch_max"]].extend(sweep["steps"])
+        lines = [
+            "### Streaming latency",
+            "",
+            "| Max batch | Fastest tested passing rate, transfers/s | p50 | p95 | p99 |",
+            "|---:|---:|---:|---:|---:|",
+        ]
+        for size, steps in sorted(by_mode.items()):
+            passing = [s for s in steps if s["scored"] == s["sent"] and s["p95_ms"] < 100]
+            if passing:
+                row = max(passing, key=lambda s: s["achieved_rate"])
+                lines.append(
+                    f"| {size} | {row['achieved_rate']:,.1f} | {row['p50_ms']:.1f} ms | "
+                    f"{row['p95_ms']:.1f} ms | {row['p99_ms']:.1f} ms |"
+                )
+        parts.append("\n".join(lines))
+
+    memory = results_dir / "stream_memory.json"
+    if memory.exists():
+        row = json.loads(memory.read_text(encoding="utf-8"))
+        parts.append(
+            f"After the seed-2 replay, the processor container used "
+            f"{row['processor_memory'].split(' / ')[0]} with {row['graph_edges']:,} live edges. "
+            f"The serialized snapshot occupied {row['snapshot_bytes'] / 2**20:.1f} MiB."
+        )
+
+    api = results_dir / "bench_score.json"
+    if api.exists():
+        official = [
+            r for r in json.loads(api.read_text(encoding="utf-8")) if r["label"] == "official"
+        ]
+        if official:
+            row = official[-1]
+            parts.append(
+                f"Read-only score API inside Compose, {row['n']:,} warm requests. "
+                f"p95 round trip {row['client_ms']['p95']:.2f} ms, "
+                f"p95 server time {row['server_ms']['p95']:.2f} ms."
+            )
+
+    rings = results_dir / "ring_eval.json"
+    if rings.exists():
+        row = json.loads(rings.read_text(encoding="utf-8"))[-1]
+        lines = [
+            "### Live ring replay",
+            "",
+            "| Scenario | Attempts | Recall | Median time to detection (stream hours) |",
+            "|---|---:|---:|---:|",
+        ]
+        for name, metric in row["recall"].items():
+            delay = metric["median_ttd_h"]
+            delay_text = "—" if delay is None else f"{delay:.2f}"
+            lines.append(
+                f"| {name} | {metric['attempts']} | {metric['recall']:.1%} | {delay_text} |"
+            )
+        parts.append("\n".join(lines))
+
+    stress = results_dir / "s1_stress.json"
+    if stress.exists():
+        models = json.loads(stress.read_text(encoding="utf-8"))["models"]
+        model_rows = [
+            {
+                row["pattern"]: row
+                for row in m["by_scenario_pattern"]
+                if row["scenario"] == "default"
+            }
+            for m in models.values()
+        ]
+        key = "recall_k2@test 0.1%"
+        patterns = sorted({p for rows in model_rows for p in rows})
+        if patterns and all(key in row for rows in model_rows for row in rows.values()):
+            lines = [
+                "### Injected ring recall by pattern",
+                "",
+                "Default scenario, k=2 at matched 0.1% test FPR (seed 0).",
+                "",
+                "| Pattern | " + " | ".join(models) + " |",
+                "|---|" + "---:|" * len(models),
+            ]
+            for pattern in patterns:
+                values = [
+                    f"{rows[pattern][key]:.1%}" if pattern in rows else "—" for rows in model_rows
+                ]
+                lines.append(f"| {pattern} | " + " | ".join(values) + " |")
+            parts.append("\n".join(lines))
+    return "\n\n".join(parts)
+
+
 def main(results_dir: str = "results", readme: str = "README.md") -> str:
     aggs = aggregate(load_rows(results_dir))
     Path(results_dir, "summary.json").write_text(json.dumps(aggs, indent=2), encoding="utf-8")
     md = to_markdown(aggs)
+    if Path(results_dir, "x2_robustness.json").exists():
+        from spidr.eval.robustness import robustness_table
+
+        md += f"\n\n### Offline robustness\n\n{robustness_table(results_dir)}"
+    benchmarks = benchmark_markdown(Path(results_dir))
+    if benchmarks:
+        md += f"\n\n{benchmarks}"
     update_readme(md, readme)
     return md
 

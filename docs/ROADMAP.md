@@ -81,7 +81,7 @@ Feature specs live in [`docs/features/`](features/). Status key: ⬜ not started
 | 08 | [Ring detector (Tier 2)](features/08-ring-detector.md) | 17–18 | ✅ |
 | 09 | [Serving API + React dashboard](features/09-serving-and-dashboard.md) | 18–21 | ✅ |
 | 11 | [Drift monitoring + explainability](features/11-robustness-and-monitoring.md) (live part) | 20–21 | ✅ |
-| 10 | [Benchmarks, results and write-up](features/10-benchmarks-and-writeup.md) | 22–23 | ⬜ |
+| 10 | [Benchmarks, results and write-up](features/10-benchmarks-and-writeup.md) | 22–23 | 🟨 Local complete, remote CI unverified |
 
 Days overlap where two features can be worked on in parallel.
 
@@ -113,11 +113,11 @@ Never cut the evaluation rigor.
 - Serving: p50/p95/p99 end-to-end latency, throughput (txn/s), and window memory.
 - Every model number is the mean ± std over seeds.
 
-## Resume targets (fill in with real, measured numbers only)
+## Measured portfolio results
 
-- "Built a two-tier streaming fraud-ring detector (Redpanda, Redis, FastAPI, React) scoring X txn/s at p95 Y ms over a bounded evolving graph. Graph features lifted PR-AUC from A to B and cut expected fraud cost by C% over a tabular baseline on IBM AML."
-- "Designed ring-level and distribution-shift evaluation (injected fan-in/fan-out/cycle rings, held-out patterns, prevalence shift). The system catches Z% of laundering rings, with median time-to-detection T."
-- "Shipped explainable alerts (TreeSHAP, GNNExplainer) and live PSI drift monitoring in an analyst dashboard."
+- The Tier-1 processor sustained 9,988 transfers/s at 59.0 ms p95. Online graph features lifted HI-Small XGBoost PR-AUC from 0.068 to 0.498. [Benchmark](../results/bench_latency.json) · [XGB results](../results/r1_ibm.jsonl)
+- The seed-2 detector caught 180 of 320 injected attempts. The wall-clock delay from the trigger score to the ring alert was 1.99 s p95. [Ring results](../results/ring_eval.json)
+- The score API ran at 4.81 ms p95 inside Compose. Live PSI flagged the HI-to-LI transition after 4.67 seconds. [API benchmark](../results/bench_score.json) · [Drift results](../results/drift_shift.json)
 
 ## Out of scope
 

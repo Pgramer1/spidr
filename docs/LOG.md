@@ -2,6 +2,13 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-22 · Phase 10 · Reproduction and portfolio package
+
+- `make reproduce` regenerated the README and dashboard summary and reproduced all three plots from a copy containing only tracked and staged files. The raw datasets, model bundles, snapshots and scratch logs stayed outside that copy.
+- The final analysis is in [reports/writeup.md](../reports/writeup.md). The [66-second replay recording](../reports/spidr-demo.mp4) shows live playback, a transfer alert, a ring graph and the offline results. The README includes a 12-second GIF preview.
+- After the seed-2 replay, Docker reported 933.4 MiB for the processor container. The clean-stop snapshot covered 1,351,711 graph edges and occupied 68.3 MiB. Those figures describe the container and serialized state, respectively. [Memory record](../results/stream_memory.json)
+- Local verification passed 93 Python tests, the separate live broker integration test, Ruff lint and format, the dashboard build and lint, 9 Vitest tests and 3 headless Edge smoke tests. GitHub Actions status could not be read without an authenticated session.
+
 ## 2026-12-22 · Phase 11 · Live drift
 
 - The served XGB bundle now stores fixed histograms for the score and the ten highest-gain features, fitted on 1,015,300 HI-Small validation transfers. Existing bundles can add the reference with `python -m spidr.stream.bundle --refresh-drift-reference experiments/configs/serve_r1.yaml`. The refresh left the saved booster byte-for-byte identical.
