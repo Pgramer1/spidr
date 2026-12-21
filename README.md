@@ -5,7 +5,7 @@ transaction in < 100 ms against a bounded live graph, flag and explain launderin
 rings, and measure honestly how much the graph adds over tabular baselines, in
 accuracy, in dollars and under distribution shift.
 
-> Status: **Offline robustness complete**. Online graph features lift IBM AML XGBoost PR-AUC from 0.068 to 0.498. At matched test FPR, TGN + R1 leads XGB + R1 at 1%, and their recall is within seed variation at 0.1%. The [project journal](docs/LOG.md) reports the format-blind and ring stress results. Next: streaming (07).
+> Status: **Offline robustness and Tier 1 complete**. Online graph features lift IBM AML XGBoost PR-AUC from 0.068 to 0.498. The streaming processor sustained 9,988 transfers/s at 59.0 ms p95 in the host-to-host benchmark. The [project journal](docs/LOG.md) reports the benchmark and matched-FPR results. Next: ring detection (08).
 > Plan: [docs/ROADMAP.md](docs/ROADMAP.md) · Feature specs: [docs/features/](docs/features/)
 
 ## Design in one paragraph

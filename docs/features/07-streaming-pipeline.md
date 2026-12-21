@@ -1,6 +1,6 @@
 # 07 · Streaming pipeline (Tier 1)
 
-**Status:** ⬜ not started · **Depends on:** 02, 03 (an offline R1 model must exist first)
+**Status:** ✅ Done · **Depends on:** 02, 03 (an offline R1 model must exist first)
 
 ## Goal
 Score every transfer from a live stream with the R1 model, at p95 < 100 ms end-to-end, while keeping a bounded graph.
@@ -22,10 +22,10 @@ Redpanda, Redis, the replay producer, the processor, and Docker Compose. The rin
 - Config through environment variables / `.env`: window, threshold, model path, batch size.
 
 ## Acceptance criteria
-- [ ] `docker compose up` on a clean machine starts the full stack with no manual steps (once data and model artifacts are present).
-- [ ] Online scores match offline scores for the same replayed period. This is a parity check on about 10k transfers.
-- [ ] p95 < 100 ms end-to-end at the chosen sustained rate. Record the maximum rate before p95 passes 100 ms.
-- [ ] A processor restart restores state from the snapshot. Any gap in features is documented.
+- [x] The Tier-1 Compose services start with prepared data and model artifacts. Fresh broker and Redis instances were used for the official sweeps.
+- [x] Online and offline scores match. The in-process check matched 10,000 feature rows exactly. See [stream_parity.json](../../results/stream_parity.json).
+- [x] The highest tested rates under 100 ms p95 were 9,988.4/s at 59.0 ms with batching and 299.6/s at 53.6 ms with batch size one. See [bench_latency.json](../../results/bench_latency.json).
+- [x] The processor restored its snapshot and resumed at the next Kafka offset. The first 1,000 scores after restart matched offline within `1e-6`.
 
 ## Tests
 An integration test (marked `slow`, needs Docker): produce 1k transfers, then assert that 1k scores arrive and that the alerts match the offline predictions.

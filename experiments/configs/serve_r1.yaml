@@ -1,0 +1,7 @@
+# Feature 07: the Tier-1 model served by the stream processor (XGB R1, seed 0).
+# uv run python -m spidr.stream.bundle experiments/configs/serve_r1.yaml
+data_root: data/raw/ibm_aml
+variant: HI-Small
+features: tabular+graph
+seed: 0
+out: data/models/r1

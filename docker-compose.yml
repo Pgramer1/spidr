@@ -1,0 +1,67 @@
+# Full stack: docker compose up  (dashboard: http://localhost:8080, API: http://localhost:8000/docs)
+# Needs on the host (bind-mounted at /app/data): data/features/ibm_<variant>_base.parquet
+# (from any IBM experiment run) and data/models/r1 (python -m spidr.stream.bundle
+# experiments/configs/serve_r1.yaml). Settings: SPIDR_* variables, see stream/common.py.
+x-spidr-env: &spidr-env
+  SPIDR_BOOTSTRAP: redpanda:9092
+  SPIDR_REDIS_URL: redis://redis:6379/0
+  SPIDR_VARIANT: ${SPIDR_VARIANT:-HI-Small}
+  SPIDR_REPLAY_FROM: ${SPIDR_REPLAY_FROM:-test}
+  SPIDR_BUNDLE: ${SPIDR_BUNDLE:-data/models/r1}
+  SPIDR_BATCH_MAX: ${SPIDR_BATCH_MAX:-256}
+  SPIDR_BATCH_WAIT_MS: ${SPIDR_BATCH_WAIT_MS:-20}
+  SPIDR_ALERT_TAG: ${SPIDR_ALERT_TAG:-0.1%}
+  SPIDR_SNAPSHOT_EVERY_S: ${SPIDR_SNAPSHOT_EVERY_S:-120}
+  # frames here are 1-256 rows: a polars thread pool only adds contention (6.6 -> 1.3 ms
+  # for a one-row frame with other work on the machine)
+  POLARS_MAX_THREADS: ${POLARS_MAX_THREADS:-1}
+
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      # internal listener for the stack, external one for host tools (bench, parity)
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+    ports: ["19092:19092"]
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 512mb,
+              --maxmemory-policy, allkeys-lru]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  processor:
+    build: .
+    image: spidr-python
+    command: python -m spidr.stream.processor
+    environment: *spidr-env
+    volumes: ["./data:/app/data"]
+    stop_grace_period: 60s  # SIGTERM -> final snapshot
+    depends_on:
+      redpanda: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  producer:
+    image: spidr-python
+    # add --inject experiments/configs/demo_rings.yaml to plant rings in the replay
+    command: python -m spidr.stream.producer --rate ${SPIDR_RATE:-200} ${SPIDR_PRODUCER_ARGS:-}
+    environment: *spidr-env
+    volumes: ["./data:/app/data:ro", "./experiments:/app/experiments:ro"]
+    depends_on:
+      redpanda: {condition: service_healthy}
+      processor: {condition: service_started}

@@ -175,6 +175,30 @@ def parse_feature_spec(spec: str) -> tuple[list[str], int, list[str]]:
     return parts, window_h, drop
 
 
+def ibm_currencies(df: pl.DataFrame) -> list[str]:
+    """The currency one-hot layout: every currency in the frame, sorted."""
+    return sorted(set(df["payment_currency"]) | set(df["receiving_currency"]))
+
+
+def feature_frame(
+    df: pl.DataFrame, features: str, currencies: list[str], graph: pl.DataFrame | None
+) -> pl.DataFrame:
+    """Model input columns for an IBM-schema frame (USD amounts added), in a fixed order:
+    tabular, then graph, minus dropped groups. Shared by training and the stream scorer,
+    so both build exactly the same layout. ``graph`` holds ``online.FEATURES`` per row."""
+    parts, _, drop = parse_feature_spec(features)
+    frames = []
+    if "tabular" in parts:
+        tab = ibm_tabular_features(df, currencies)
+        frames.append(tab.drop([c for grp in drop for c in TABULAR_GROUPS.get(grp, [])]))
+    if "graph" in parts:
+        if graph is None:
+            raise ValueError(f"{features!r} needs graph features")
+        g = graph.drop("txn_id", strict=False)
+        frames.append(g.drop([c for grp in drop for c in GROUPS.get(grp, [])]))
+    return pl.concat(frames, how="horizontal")
+
+
 def prepare_ibm(root: str | Path, variant: str, features: str) -> Prepared:
     """Feature specs like 'tabular', 'graph', 'tabular+graph@24h', 'tabular+graph-cycle'."""
     return prepare_ibm_frame(load_ibm_frame(root, variant), features, variant=variant)
@@ -188,19 +212,10 @@ def prepare_ibm_frame(
 ) -> Prepared:
     """Build features for an IBM-schema frame. Graph features come from ``graph`` if given,
     else from the on-disk cache for ``variant``."""
-    parts, window_h, drop = parse_feature_spec(features)
-    frames = []
-    if "tabular" in parts:
-        currencies = sorted(set(df["payment_currency"]) | set(df["receiving_currency"]))
-        tab = ibm_tabular_features(df, currencies)
-        frames.append(tab.drop([c for grp in drop for c in TABULAR_GROUPS.get(grp, [])]))
-    if "graph" in parts:
-        if graph is None:
-            graph = load_graph_features(df, variant, window_h)
-        g = graph.drop("txn_id")
-        dropped = [c for grp in drop for c in GROUPS.get(grp, [])]
-        frames.append(g.drop(dropped))
-    feats = pl.concat(frames, how="horizontal")
+    parts, window_h, _ = parse_feature_spec(features)
+    if "graph" in parts and graph is None:
+        graph = load_graph_features(df, variant, window_h)
+    feats = feature_frame(df, features, ibm_currencies(df), graph)
     s = df["split"].to_numpy()
     src, dst = account_ids(df)
     meta = {

@@ -2,6 +2,18 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-22 · Phase 7 · Streaming processor benchmark
+
+- Ran the host-to-host Kafka latency sweep against Docker Desktop with `POLARS_MAX_THREADS=1`. Each 30 s step excludes its first 5 s. Only Redpanda, Redis and the processor were running. Each mode used an isolated broker and a copy of the same warm snapshot. The single-message refinement continued after a processor restart. [Raw benchmark records](../results/bench_latency.json)
+
+| Batch max | Highest tested rate below 100 ms p95 | p50 / p95 / p99 | First tested rate above 100 ms p95 |
+|---:|---:|---:|---:|
+| 256 | 9,988.4/s | 28.1 / 59.0 / 89.3 ms | 11,981.2/s at 2,479.2 ms p95 |
+| 1 | 299.6/s | 47.0 / 53.6 / 56.9 ms | 349.9/s at 100.1 ms p95 |
+
+- All scored counts matched sent counts at these steps. Batching lifted the highest passing measured rate by 33.3×. The reported endpoints bracket the measured cutoff on this machine.
+- A warm processor now publishes its replay position at readiness, so the benchmark can send the first test transfer without a separate producer. The single-message processor stopped cleanly and restored at Kafka offset 23,999 and transaction 4,085,485. Offline parity over the first 25,000 broker scores, including 1,000 after the restart, had no duplicates or differences above `1e-6`. The broker integration test passed. [Parity records](../results/stream_parity.json)
+
 ## 2026-12-22 · Correction to de84ab2: compare recall at matched test FPR
 
 Earlier entries called recall at a threshold fit for 1% or 0.1% FPR on validation “recall at 1% or 0.1% FPR.” The threshold is deployable, but the FPR it produces on test depends on the model. The new test ROC columns compare ranking at a common FPR target, with conservative handling of tied scores. Keep the validation-fit recall and its realised test FPR for operating-point decisions.

@@ -77,7 +77,7 @@ Feature specs live in [`docs/features/`](features/). Status key: ⬜ not started
 | 05 | [R3 temporal GNN (TGN)](features/05-temporal-gnn.md) | 11–13 | ✅ |
 | 06 | [Synthetic ring injector + ring-level evaluation](features/06-ring-injector.md) | 12–14 | ✅ |
 | 11 | [Robustness experiments](features/11-robustness-and-monitoring.md) (offline part) | 14–15 | ✅ |
-| 07 | [Streaming pipeline (Tier 1)](features/07-streaming-pipeline.md) | 15–17 | ⬜ |
+| 07 | [Streaming pipeline (Tier 1)](features/07-streaming-pipeline.md) | 15–17 | ✅ |
 | 08 | [Ring detector (Tier 2)](features/08-ring-detector.md) | 17–18 | ⬜ |
 | 09 | [Serving API + React dashboard](features/09-serving-and-dashboard.md) | 18–21 | ⬜ |
 | 11 | [Drift monitoring + explainability](features/11-robustness-and-monitoring.md) (live part) | 20–21 | ⬜ |

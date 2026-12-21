@@ -1,0 +1,31 @@
+{
+ "in-process": {
+  "mode": "in-process",
+  "warm_transfers": 4061486,
+  "warm_seconds": 136.9,
+  "rows_identical": 10000,
+  "n": 10000,
+  "max_abs_diff": 0.0,
+  "mean_abs_diff": 0.0,
+  "n_diff_over_1e-6": 0
+ },
+ "topic": {
+  "mode": "topic",
+  "duplicates": 5663,
+  "n": 50000,
+  "max_abs_diff": 1.862645149230957e-09,
+  "mean_abs_diff": 1.0419171303510665e-13,
+  "n_diff_over_1e-6": 0
+ },
+ "snapshot-restart": {
+  "mode": "topic",
+  "duplicates": 0,
+  "n": 25000,
+  "max_abs_diff": 1.862645149230957e-09,
+  "mean_abs_diff": 1.8742866814136506e-13,
+  "n_diff_over_1e-6": 0,
+  "restart_offset": 23999,
+  "restart_txn_id": 4085485,
+  "post_restart_rows": 1000
+ }
+}
