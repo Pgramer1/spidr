@@ -1,0 +1,815 @@
+{
+  "rate": 1500.0,
+  "hi_transfers": 30000,
+  "li_transfers": 90000,
+  "hi": [
+    {
+      "seconds": 10.67,
+      "features": [
+        {
+          "name": "score",
+          "psi": 0.004434721058681911,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 0.00024730181576047334,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 0.002314169857605315,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.003433245015365847,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 0.00012205736838552011,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.001886398376810121,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 0.008928505582757236,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 0.13066632393806368,
+          "status": "warning"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 0.0003486336083363755,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.042464543133974075,
+      "alert_fraction": 0.0022
+    },
+    {
+      "seconds": 14.68,
+      "features": [
+        {
+          "name": "score",
+          "psi": 0.004729973304471224,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 0.0005532714155137083,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 0.001728913240197457,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.002355237301376494,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 9.44089870642023e-05,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.0020661968998832055,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 0.010543862912542142,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 0.1268879043111144,
+          "status": "warning"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 0.0008288438520612962,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.04418036341667175,
+      "alert_fraction": 0.0029
+    }
+  ],
+  "li": [
+    {
+      "seconds": 4.67,
+      "features": [
+        {
+          "name": "score",
+          "psi": 1.052167745933483,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 6.044793423626683e-05,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 1.7226208420798337,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.14936000228583252,
+          "status": "warning"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 5.245658190601859e-06,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.002656005943560051,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 1.1978401729927757,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 2.235184201629285,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 0.0004980039849515098,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.07294414192438126,
+      "alert_fraction": 0.0012
+    },
+    {
+      "seconds": 10.0,
+      "features": [
+        {
+          "name": "score",
+          "psi": 2.4228227614396514,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 0.0001322440651934074,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 4.617045888485675,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.018458596157699826,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 0.00024539733592142014,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.002991784852875383,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 3.4966367131234533,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 10.400858727704863,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 1.658924366450746e-05,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.08397830277681351,
+      "alert_fraction": 0.0003
+    },
+    {
+      "seconds": 15.34,
+      "features": [
+        {
+          "name": "score",
+          "psi": 2.2465568883246765,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 3.108907373954279e-06,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 4.197637643428822,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.004915882308534587,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 1.877738903385417e-05,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.003480444697083404,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 3.3288844385452423,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 10.28552489668711,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 0.00012485911433066793,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.07993555814027786,
+      "alert_fraction": 0.0002
+    },
+    {
+      "seconds": 20.67,
+      "features": [
+        {
+          "name": "score",
+          "psi": 2.2403395205322836,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 5.564020561249601e-09,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 4.1911265169727105,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.0019401927773388301,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 1.311416530071435e-06,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.0025410554252229076,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 2.2544756764320484,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 10.17482949955442,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 5.65976931645672e-05,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.07929961383342743,
+      "alert_fraction": 0.0004
+    },
+    {
+      "seconds": 24.67,
+      "features": [
+        {
+          "name": "score",
+          "psi": 2.255506856266645,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 0.00036055255245142856,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 2.9252603028763353,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.0074836793145087715,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 0.0002806566744286469,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.0022330554031743765,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 2.691846354633798,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 10.26840794101061,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 5.9691546586384215e-05,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.07826967537403107,
+      "alert_fraction": 0.0006
+    },
+    {
+      "seconds": 30.0,
+      "features": [
+        {
+          "name": "score",
+          "psi": 2.1001156477857497,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 0.0002927108342864561,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 2.931933756432402,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.001262447601452357,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 0.0004352609750602294,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.002632806939838716,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 2.5793288968806922,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 9.408682976944046,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 0.00023810369182031117,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.07768279314041138,
+      "alert_fraction": 0.0009
+    },
+    {
+      "seconds": 34.67,
+      "features": [
+        {
+          "name": "score",
+          "psi": 1.9947428700880578,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 0.0001869842150892772,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 2.4496306823673044,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.034134894979131435,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 0.0004906075361991408,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.0022330554031743765,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 1.7502625319660692,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 8.686978574301339,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 0.00042000931604973537,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.07564739882946014,
+      "alert_fraction": 0.0005
+    },
+    {
+      "seconds": 40.0,
+      "features": [
+        {
+          "name": "score",
+          "psi": 2.3031246129349943,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 0.00013929368063376424,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 2.8390476520902173,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.0175015117733305,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 4.5223491806814116e-05,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.003244229034410985,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 1.9502350651091747,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 9.784577793162232,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 2.588727688577944e-05,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.09642746299505234,
+      "alert_fraction": 0.0009
+    },
+    {
+      "seconds": 45.34,
+      "features": [
+        {
+          "name": "score",
+          "psi": 2.0016860841466744,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 0.0001936860194983634,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 2.32747622145632,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.0052990362658040715,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 0.00015406371010610997,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.004572645817708828,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 1.6287966222007666,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 9.996618755278332,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 0.000333671761228118,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.09058716893196106,
+      "alert_fraction": 0.0004
+    },
+    {
+      "seconds": 50.67,
+      "features": [
+        {
+          "name": "score",
+          "psi": 2.1045728156884222,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 0.0006406603345998831,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 2.2493036893023914,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 0.0027554099179678427,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 6.61997348505886e-05,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.0028937513078676276,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 1.6245594998573658,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 10.317044294251726,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 1.0498394600129998e-05,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.09077133238315582,
+      "alert_fraction": 0.0005
+    },
+    {
+      "seconds": 55.34,
+      "features": [
+        {
+          "name": "score",
+          "psi": 1.9969551047213667,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_ACH",
+          "psi": 4.944701076835034e-06,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_uniq",
+          "psi": 2.2934542663743067,
+          "status": "drift"
+        },
+        {
+          "name": "u_out_cnt_1h",
+          "psi": 7.857974669134449e-05,
+          "status": "stable"
+        },
+        {
+          "name": "cycle_len",
+          "psi": 2.3481766740659585e-05,
+          "status": "stable"
+        },
+        {
+          "name": "self_transfer",
+          "psi": 7.02123133418894e-05,
+          "status": "stable"
+        },
+        {
+          "name": "fmt_Credit Card",
+          "psi": 0.0019454013305125184,
+          "status": "stable"
+        },
+        {
+          "name": "u_out_cnt_24h",
+          "psi": 1.5488360562022425,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Reinvestment",
+          "psi": 0.0,
+          "status": "stable"
+        },
+        {
+          "name": "pair_prev",
+          "psi": 10.13843246896818,
+          "status": "drift"
+        },
+        {
+          "name": "fmt_Cheque",
+          "psi": 0.0004283486275052944,
+          "status": "stable"
+        }
+      ],
+      "score_mean": 0.08330488204956055,
+      "alert_fraction": 0.0007
+    }
+  ]
+}

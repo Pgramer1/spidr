@@ -212,4 +212,34 @@ def test_drift_unavailable_without_redis(client):
         "window": None,
         "features": [],
         "updated": None,
+        "score_mean": None,
+        "alert_fraction": None,
+        "score_bins": [],
+        "warn_at": None,
+        "drift_at": None,
     }
+
+
+def test_drift_exposes_the_processor_report_and_gauges(world):
+    _, bundle, *_ = world
+    report = {
+        "available": True,
+        "window": 10_000,
+        "features": [{"name": "score", "psi": 0.33, "status": "drift"}],
+        "updated": 123.0,
+        "score_mean": 0.06,
+        "alert_fraction": 0.03,
+        "score_bins": [{"upper": None, "reference_share": 0.1, "window_share": 0.3}],
+        "warn_at": 0.1,
+        "drift_at": 0.25,
+    }
+    app = create_app(
+        Settings(),
+        Feed(),
+        GraphReplica(bundle),
+        start_background=False,
+        redis_client={"spidr:drift": json.dumps(report)},
+    )
+    with TestClient(app) as client:
+        assert client.get("/api/drift").json() == report
+        assert 'spidr_psi{feature="score"} 0.33' in client.get("/metrics").text

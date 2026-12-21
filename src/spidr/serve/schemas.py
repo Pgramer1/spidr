@@ -136,11 +136,22 @@ class DriftFeature(BaseModel):
     status: str  # stable | warning | drift
 
 
+class ScoreBin(BaseModel):
+    upper: float | None
+    reference_share: float
+    window_share: float
+
+
 class Drift(BaseModel):
     available: bool
     window: int | None = None
     features: list[DriftFeature] = Field(default_factory=list)
     updated: float | None = None
+    score_mean: float | None = None
+    alert_fraction: float | None = None
+    score_bins: list[ScoreBin] = Field(default_factory=list)
+    warn_at: float | None = None
+    drift_at: float | None = None
 
 
 class Health(BaseModel):

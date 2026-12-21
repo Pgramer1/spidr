@@ -34,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
+from spidr.monitoring.drift import DriftMonitor
 from spidr.stream.bundle import Bundle
 from spidr.stream.common import Settings, ensure_topics, replay_start
 from spidr.stream.scorer import OnlineScorer
@@ -49,14 +50,17 @@ ACCOUNT_TTL_S = 6 * 3600  # hot account hashes expire (wall clock) when idle
 class BatchHandler:
     """Messages in, (score payloads, alert payloads) out. No I/O."""
 
-    def __init__(self, scorer: OnlineScorer, alert_tag: str):
+    def __init__(self, scorer: OnlineScorer, alert_tag: str, drift: DriftMonitor | None = None):
         self.scorer = scorer
         self.alert_tag = alert_tag
         self.threshold = scorer.bundle.thresholds[alert_tag]
         self.rates = scorer.bundle.usd_rates
+        self.drift = drift
 
     def handle(self, msgs: list[dict]) -> tuple[list[dict], list[dict]]:
         scores, X = self.scorer.score(msgs)
+        if self.drift is not None:
+            self.drift.observe(scores, X)
         now = time.time()
         out = []
         for m, s in zip(msgs, scores.tolist(), strict=True):
@@ -213,9 +217,21 @@ def main() -> None:
 
         rds = redis.Redis.from_url(cfg.redis_url)
     scorer = start(cfg, bundle, consumer)
-    handler = BatchHandler(scorer, cfg.alert_tag)
+    monitor = None
+    reference = bundle.meta.get("drift_reference")
+    if rds is not None and reference:
+        monitor = DriftMonitor(
+            reference,
+            bundle.feature_names,
+            cfg.drift_window,
+            cfg.drift_warn_at,
+            cfg.drift_at,
+            bundle.thresholds[cfg.alert_tag],
+        )
+    handler = BatchHandler(scorer, cfg.alert_tag, monitor)
     snap, _ = snapshot_paths(cfg)
     if rds is not None:
+        rds.delete("spidr:drift")  # a new processor starts with an empty monitoring window
         rds.hset(
             "spidr:stats",
             mapping={
@@ -236,7 +252,7 @@ def main() -> None:
     signal.signal(signal.SIGINT, stop)
 
     lat = deque(maxlen=20_000)  # produced_at -> published, ms
-    last_snap = last_log = time.time()
+    last_snap = last_log = last_drift = time.time()
     child: int | None = None  # pid of a running snapshot writer
     n_total = n_window = 0
     print(f"processing (batch_max={cfg.batch_max}, alert at {cfg.alert_tag} FPR)", flush=True)
@@ -268,6 +284,11 @@ def main() -> None:
         if batch and rds is not None:
             stats = {"last_txn_id": scorer.last_txn_id, "last_ts": batch[-1]["ts"], "updated": now}
             write_redis(rds.pipeline(transaction=False), scores, alerts, stats)
+            if monitor is not None and now - last_drift >= cfg.drift_every_s:
+                report = monitor.report()
+                if report is not None:
+                    rds.set("spidr:drift", json.dumps(report))
+                last_drift = now
         if now - last_log >= 10:
             p50, p95 = (
                 (float(x) for x in np.percentile(lat, [50, 95])) if lat else (float("nan"),) * 2

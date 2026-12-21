@@ -12,6 +12,10 @@ x-spidr-env: &spidr-env
   SPIDR_BATCH_WAIT_MS: ${SPIDR_BATCH_WAIT_MS:-20}
   SPIDR_ALERT_TAG: ${SPIDR_ALERT_TAG:-0.1%}
   SPIDR_SNAPSHOT_EVERY_S: ${SPIDR_SNAPSHOT_EVERY_S:-120}
+  SPIDR_DRIFT_WINDOW: ${SPIDR_DRIFT_WINDOW:-10000}
+  SPIDR_DRIFT_EVERY_S: ${SPIDR_DRIFT_EVERY_S:-5}
+  SPIDR_DRIFT_WARN_AT: ${SPIDR_DRIFT_WARN_AT:-0.10}
+  SPIDR_DRIFT_AT: ${SPIDR_DRIFT_AT:-0.25}
   # frames here are 1-256 rows: a polars thread pool only adds contention (6.6 -> 1.3 ms
   # for a one-row frame with other work on the machine)
   POLARS_MAX_THREADS: ${POLARS_MAX_THREADS:-1}

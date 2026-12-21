@@ -1,6 +1,6 @@
 # 11 · Robustness, drift monitoring and explainability
 
-**Status:** ✅ Offline complete · ⬜ Live pending · **Depends on:** 02, 03, 04 (the experiments); 07, 09 (the live monitoring)
+**Status:** ✅ Offline robustness and live monitoring complete · **Depends on:** 02, 03, 04 (the experiments); 07, 09 (the live monitoring)
 
 ## Goal
 Show that the system holds up, or fails in a way we can see coming, when fraud changes. Every alert should also carry a reason an analyst can act on.
@@ -21,22 +21,22 @@ The IBM AML table covers LR and R0–R3 across the shift and format-blind experi
 ## 2. Drift monitoring (online)
 - `monitoring/drift.py`:
   - Reference histograms (fixed bins) are taken from the validation period for the model score and the top 10 features by importance.
-  - Online, a sliding window of the last N transfers (e.g. 10k) is kept per feature, and the **PSI** against the reference is computed every few seconds.
+  - Online, a bounded window keeps the last 10,000 values per feature. PSI against the fixed reference is computed every five seconds once the window fills.
   - Also tracked: the alert rate and the mean score.
 - PSI < 0.1 is stable, 0.1–0.25 is a warning, and > 0.25 means drift. The thresholds live in config.
 - The processor updates the drift state, and the API serves it at `/api/drift` and as gauges on `/metrics`.
-- **Demo:** the producer switches mid-replay from HI-Small to LI-Small, or to an injected surge of a new pattern. The dashboard's Monitoring page should show PSI and alert rate reacting within a minute.
+- **Demo:** `bench/drift_shift.py` feeds HI-Small followed by LI-Small into a fresh HI-Small processor. It advances LI timestamps past the HI segment and uses a disjoint account namespace. The monitored stream shift therefore includes graph cold-start effects.
 
 ## 3. Explainability
 - **Per transaction:** XGBoost TreeSHAP via `predict(..., pred_contribs=True)`. Only alerts are explained, which keeps the scoring path fast. The alert payload carries the top 5 contributions (feature, value, contribution).
-- **Per ring:** GNNExplainer (PyG `torch_geometric.explain`) runs on demand over the ring's subgraph at `GET /api/rings/{id}/explain`. It returns edge and feature importance masks, and the UI highlights the edges that drove the ring score. It runs on demand rather than inline because it's slow.
+- **Per ring:** the UI weights edges with the Tier-1 scores used by the detector. GNNExplainer is deferred with GNN rescoring.
 - **Global:** a SHAP summary of the R1 model, and the importance of graph vs tabular feature groups, for the write-up.
 
 ## Acceptance criteria
 - [x] The robustness table covers the ladder across decay, prevalence shift, held-out patterns and format blindness. Results are in [x2_robustness.json](../../results/x2_robustness.json) and [x1_format_blind.jsonl](../../results/x1_format_blind.jsonl).
 - [x] The unseen-pattern results and matched-FPR correction are recorded in the [project journal](../LOG.md).
-- [ ] Live drift: the switch from HI to LI is flagged (PSI > 0.25 on the score or at least one top feature) within 60 s of replay time.
-- [ ] Every alert in the UI shows its top contributing features. Ring alerts show explained edges.
+- [x] Live drift was flagged 4.67 s after the HI-to-LI switch. The score and three features exceeded 0.25 PSI in the first observed report. See [drift_shift.json](../../results/drift_shift.json).
+- [x] Transfer alert details show their top TreeSHAP contributions. Ring details show the edge scores that determine the ring score.
 
 ## Tests
 - PSI is 0 for identical distributions and increases with shift (checked against a hand-computed example). Empty bins are handled with epsilon smoothing.

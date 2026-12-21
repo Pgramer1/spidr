@@ -2,6 +2,12 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-22 · Phase 11 · Live drift
+
+- The served XGB bundle now stores fixed histograms for the score and the ten highest-gain features, fitted on 1,015,300 HI-Small validation transfers. Existing bundles can add the reference with `python -m spidr.stream.bundle --refresh-drift-reference experiments/configs/serve_r1.yaml`. The refresh left the saved booster byte-for-byte identical.
+- The processor publishes PSI, mean score, alert fraction and score-bin shares from a bounded 10,000-transfer window every five seconds. The API returns the live report at `/api/drift`, exports PSI gauges at `/metrics`, and the dashboard shows the live and validation score distributions.
+- In the live benchmark, the processor scored 30,000 HI-Small test transfers followed by 90,000 LI-Small test transfers at a target 1,500/s. LI timestamps were shifted forward and LI accounts were kept disjoint, so the change includes graph cold-start effects. The last sampled HI score PSI was 0.005. The first sampled LI report, 4.67 s after the switch, flagged the score (1.052), unique outgoing accounts (1.723), 24 h outgoing count (1.198) and prior pair activity (2.235). Four fields drifted at the API check, while the monitored payment-format features stayed stable. This experiment measures detection of the replay transition. [Live drift samples](../results/drift_shift.json)
+
 ## 2026-12-22 · Phase 9 · Official score API benchmark
 
 - The read-only score endpoint ran 1,000 warm keep-alive requests inside Compose after the API replica reached transaction 5,083,043 (1,351,711 graph edges). Round-trip p50 / p95 / p99 were 3.94 / 4.81 / 5.28 ms. Server p50 / p95 / p99 were 2.95 / 3.55 / 4.13 ms. [Benchmark record](../results/bench_score.json)

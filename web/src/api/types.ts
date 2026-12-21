@@ -277,6 +277,16 @@ export interface components {
             features: components["schemas"]["DriftFeature"][];
             /** Updated */
             updated: number | null;
+            /** Score Mean */
+            score_mean: number | null;
+            /** Alert Fraction */
+            alert_fraction: number | null;
+            /** Score Bins */
+            score_bins: components["schemas"]["ScoreBin"][];
+            /** Warn At */
+            warn_at: number | null;
+            /** Drift At */
+            drift_at: number | null;
         };
         /** DriftFeature */
         DriftFeature: {
@@ -416,6 +426,15 @@ export interface components {
             detected_ts: number;
             /** Ttd H */
             ttd_h: number;
+        };
+        /** ScoreBin */
+        ScoreBin: {
+            /** Upper */
+            upper: number | null;
+            /** Reference Share */
+            reference_share: number;
+            /** Window Share */
+            window_share: number;
         };
         /** ScoreOut */
         ScoreOut: {

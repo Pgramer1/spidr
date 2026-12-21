@@ -29,6 +29,6 @@ describe('formatting', () => {
     expect(fmtAgg({ mean: 0.4981, std: 0.0123 })).toBe('0.498 ± 0.012')
     expect(fmtAgg({ mean: 0.5, std: 0 })).toBe('0.500')
     expect(fmtAgg(null)).toBe('—')
-    expect([0.05, 0.1, 0.3].map(psiTone)).toEqual(['green', 'amber', 'red'])
+    expect([0.05, 0.1, 0.3].map((value) => psiTone(value))).toEqual(['green', 'amber', 'red'])
   })
 })

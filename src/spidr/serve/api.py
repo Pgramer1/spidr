@@ -291,6 +291,15 @@ def create_app(
         edges = replica.n_edges()
         if edges is not None:
             lines.append(f"spidr_window_edges {edges}")
+        drift_data = drift()
+        if drift_data["available"]:
+            lines.append("# TYPE spidr_psi gauge")
+            for feature in drift_data["features"]:
+                # Prometheus label values escape backslash, double quote and newline.
+                name = (
+                    feature["name"].replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+                )
+                lines.append(f'spidr_psi{{feature="{name}"}} {feature["psi"]}')
         return "\n".join(lines) + "\n"
 
     return app

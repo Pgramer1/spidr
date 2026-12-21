@@ -606,6 +606,57 @@
        }
       ],
       "title": "Updated"
+     },
+     "score_mean": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Mean"
+     },
+     "alert_fraction": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alert Fraction"
+     },
+     "score_bins": {
+      "items": {
+       "$ref": "#/components/schemas/ScoreBin"
+      },
+      "type": "array",
+      "title": "Score Bins"
+     },
+     "warn_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Warn At"
+     },
+     "drift_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drift At"
      }
     },
     "type": "object",
@@ -613,7 +664,12 @@
      "available",
      "window",
      "features",
-     "updated"
+     "updated",
+     "score_mean",
+     "alert_fraction",
+     "score_bins",
+     "warn_at",
+     "drift_at"
     ],
     "title": "Drift"
    },
@@ -1017,6 +1073,36 @@
      "ttd_h"
     ],
     "title": "RingSummary"
+   },
+   "ScoreBin": {
+    "properties": {
+     "upper": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upper"
+     },
+     "reference_share": {
+      "type": "number",
+      "title": "Reference Share"
+     },
+     "window_share": {
+      "type": "number",
+      "title": "Window Share"
+     }
+    },
+    "type": "object",
+    "required": [
+     "upper",
+     "reference_share",
+     "window_share"
+    ],
+    "title": "ScoreBin"
    },
    "ScoreOut": {
     "properties": {

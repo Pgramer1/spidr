@@ -14,8 +14,8 @@ export function fmtAgg(a: Agg | null, pct = false): string {
 export const PSI_WARN = 0.1
 export const PSI_DRIFT = 0.25
 
-export function psiTone(psi: number): 'green' | 'amber' | 'red' {
-  return psi >= PSI_DRIFT ? 'red' : psi >= PSI_WARN ? 'amber' : 'green'
+export function psiTone(psi: number, warnAt = PSI_WARN, driftAt = PSI_DRIFT): 'green' | 'amber' | 'red' {
+  return psi >= driftAt ? 'red' : psi >= warnAt ? 'amber' : 'green'
 }
 
 /** Score -> colour on a grey..red ramp, for edges and nodes. */

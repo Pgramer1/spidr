@@ -5,7 +5,7 @@ transaction in < 100 ms against a bounded live graph, flag and explain launderin
 rings, and measure honestly how much the graph adds over tabular baselines, in
 accuracy, in dollars and under distribution shift.
 
-> Status: **Serving, streaming and offline robustness complete**. The processor sustained 9,988 transfers/s at 59.0 ms p95 in the host-to-host benchmark. The read-only score API measured 4.81 ms p95 inside Compose. The [project journal](docs/LOG.md) reports the benchmarks and matched-FPR results. Next: live drift monitoring (11).
+> Status: **Serving, streaming and live monitoring complete**. The processor sustained 9,988 transfers/s at 59.0 ms p95 in the host-to-host benchmark. The read-only score API measured 4.81 ms p95 inside Compose. The [project journal](docs/LOG.md) reports the benchmarks, live drift test and matched-FPR results.
 > Plan: [docs/ROADMAP.md](docs/ROADMAP.md) · Feature specs: [docs/features/](docs/features/)
 
 ## Design in one paragraph

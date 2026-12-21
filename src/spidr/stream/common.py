@@ -32,6 +32,10 @@ class Settings:
     batch_wait_ms: float = 20.0
     alert_tag: str = "0.1%"  # which validation threshold raises an alert
     topic_prefix: str = ""  # isolates test runs from a live stack on the same broker
+    drift_window: int = 10_000
+    drift_every_s: float = 5.0
+    drift_warn_at: float = 0.10
+    drift_at: float = 0.25
 
     def topic(self, name: str) -> str:
         return self.topic_prefix + name

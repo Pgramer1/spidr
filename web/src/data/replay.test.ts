@@ -43,7 +43,17 @@ const session: DemoSession = {
   alerts: { '11': { ...alert(11), threshold: 0.5, top_features: [], scored_at: 1, produced_at: null, is_laundering: 1, pattern: null } as AlertDetail },
   rings: { '5': { ...ring(5, 3) } as unknown as RingDetail },
   neighborhoods: {},
-  drift: { available: false, window: null, features: [], updated: null },
+  drift: {
+    available: false,
+    window: null,
+    features: [],
+    updated: null,
+    score_mean: null,
+    alert_fraction: null,
+    score_bins: [],
+    warn_at: null,
+    drift_at: null,
+  },
 }
 
 describe('ReplaySource', () => {

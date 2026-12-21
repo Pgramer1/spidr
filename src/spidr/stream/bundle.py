@@ -9,10 +9,10 @@ live under ``data/`` and are never committed.
 
 from __future__ import annotations
 
+import argparse
 import json
-import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +29,7 @@ from spidr.data.prepare import (
 )
 from spidr.eval.metrics import pr_auc, threshold_at_fpr
 from spidr.models.baselines import XGB
+from spidr.monitoring.drift import fit_histogram
 
 ALERT_FPRS = {"1%": 0.01, "0.1%": 0.001}
 
@@ -48,8 +49,14 @@ class Bundle:
         out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
         self.booster.save_model(out / "model.ubj")
+        self.save_metadata(out)
+
+    def save_metadata(self, out: str | Path) -> None:
         info = {k: v for k, v in self.__dict__.items() if k != "booster"}
-        (out / "bundle.json").write_text(json.dumps(info, indent=1))
+        path = Path(out) / "bundle.json"
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(info, indent=1), encoding="utf-8")
+        tmp.replace(path)
 
     @classmethod
     def load(cls, path: str | Path, device: str = "cpu") -> Bundle:
@@ -57,7 +64,9 @@ class Bundle:
         booster = xgb.Booster()
         booster.load_model(path / "model.ubj")
         booster.set_param({"device": device, "nthread": 1})  # single rows: one thread is fastest
-        return cls(booster=booster, **json.loads((path / "bundle.json").read_text()))
+        return cls(
+            booster=booster, **json.loads((path / "bundle.json").read_text(encoding="utf-8"))
+        )
 
 
 def usd_rates_of(df: pl.DataFrame) -> dict[str, float]:
@@ -77,6 +86,38 @@ def build(cfg: dict) -> Bundle:
     return build_from_frame(df, graph, cfg)
 
 
+def drift_reference(booster, features: list[str], X_val: np.ndarray, scores: np.ndarray) -> dict:
+    gain = booster.get_score(importance_type="gain")
+    top = sorted(
+        (i for i, name in enumerate(features) if gain.get(name, gain.get(f"f{i}", 0)) > 0),
+        key=lambda i: gain.get(features[i], gain.get(f"f{i}", 0)),
+        reverse=True,
+    )[:10]
+    return {"score": asdict(fit_histogram(scores))} | {
+        features[i]: asdict(fit_histogram(X_val[:, i])) for i in top
+    }
+
+
+def refresh_drift_reference(cfg: dict) -> Bundle:
+    """Add validation references to a served bundle without replacing its model."""
+    bundle = Bundle.load(cfg["out"])
+    df = load_ibm_frame(cfg["data_root"], cfg["variant"])
+    parts, window_h, _ = parse_feature_spec(bundle.features)
+    val = df["split"] == "val"
+    graph = (
+        load_graph_features(df, cfg["variant"], window_h).filter(val) if "graph" in parts else None
+    )
+    feats = feature_frame(df.filter(val), bundle.features, bundle.currencies, graph)
+    if feats.columns != bundle.feature_names:
+        raise ValueError("validation feature layout differs from the served bundle")
+    X = feats.to_numpy().astype(np.float32)
+    bundle.meta["drift_reference"] = drift_reference(
+        bundle.booster, bundle.feature_names, X, bundle.booster.inplace_predict(X)
+    )
+    bundle.save_metadata(cfg["out"])
+    return bundle
+
+
 def build_from_frame(df: pl.DataFrame, graph: pl.DataFrame | None, cfg: dict) -> Bundle:
     """Fit on ``df``'s train split; ``graph`` = its online graph features (or None)."""
     _, window_h, _ = parse_feature_spec(cfg["features"])
@@ -89,7 +130,8 @@ def build_from_frame(df: pl.DataFrame, graph: pl.DataFrame | None, cfg: dict) ->
     model.fit(X[tr], y[tr], X[va], y[va])
     booster = model.booster[: model.best_iteration + 1]  # predict() needs no iteration_range
     booster.set_param({"device": "cpu", "nthread": 1})  # serving: a few rows at a time
-    s_val = booster.inplace_predict(X[va])
+    X_val = X[va]
+    s_val = booster.inplace_predict(X_val)
     return Bundle(
         booster=booster,
         features=cfg["features"],
@@ -104,13 +146,21 @@ def build_from_frame(df: pl.DataFrame, graph: pl.DataFrame | None, cfg: dict) ->
             "best_iteration": model.best_iteration,
             "val_pr_auc": pr_auc(y[va], s_val),
             "fit_seconds": round(time.perf_counter() - t0, 1),
+            "drift_reference": drift_reference(booster, feats.columns, X_val, s_val),
         },
     )
 
 
 if __name__ == "__main__":
-    for p in sys.argv[1:]:
-        cfg = yaml.safe_load(Path(p).read_text())
-        b = build(cfg)
-        b.save(cfg["out"])
-        print(f"saved {cfg['out']}: {len(b.feature_names)} features, {b.meta}", flush=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("configs", nargs="+", type=Path)
+    parser.add_argument("--refresh-drift-reference", action="store_true")
+    args = parser.parse_args()
+    for path in args.configs:
+        cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if args.refresh_drift_reference:
+            bundle = refresh_drift_reference(cfg)
+        else:
+            bundle = build(cfg)
+            bundle.save(cfg["out"])
+        print(f"saved {cfg['out']}: {len(bundle.feature_names)} features", flush=True)
