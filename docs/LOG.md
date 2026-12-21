@@ -7,7 +7,9 @@ Observations, measured figures and changes of plan, dated, with the newest entry
 - `make reproduce` regenerated the README and dashboard summary and reproduced all three plots from a copy containing only tracked and staged files. The raw datasets, model bundles, snapshots and scratch logs stayed outside that copy.
 - The final analysis is in [reports/writeup.md](../reports/writeup.md). The [66-second replay recording](../reports/spidr-demo.mp4) shows live playback, a transfer alert, a ring graph and the offline results. The README includes a 12-second GIF preview.
 - After the seed-2 replay, Docker reported 933.4 MiB for the processor container. The clean-stop snapshot covered 1,351,711 graph edges and occupied 68.3 MiB. Those figures describe the container and serialized state, respectively. [Memory record](../results/stream_memory.json)
-- Local verification passed 93 Python tests, the separate live broker integration test, Ruff lint and format, the dashboard build and lint, 9 Vitest tests and 3 headless Edge smoke tests. GitHub Actions status could not be read without an authenticated session.
+- Local verification passed 93 Python tests, the separate live broker integration test, Ruff lint and format, the dashboard build and lint, 9 Vitest tests and 3 headless Edge smoke tests.
+- Both the Python and web jobs passed for `54e3b0d`. [GitHub Actions run](https://github.com/Pgramer1/spidr/actions/runs/50894092002)
+- The successful Pages run deployed `c0361d2`. The dashboard source, replay data, results summary, and Pages workflow are identical between that commit and `54e3b0d`. The public dashboard and its JavaScript returned HTTP 200, and both public data files matched the versions in `54e3b0d`. [Pages run](https://github.com/Pgramer1/spidr/actions/runs/50892587251) · [Public dashboard](https://pgramer1.github.io/spidr/)
 
 ## 2026-12-22 · Phase 11 · Live drift
 

@@ -1,6 +1,6 @@
 # 10 · Benchmarks, results and write-up
 
-**Status:** 🟨 Local deliverables complete, remote CI verification pending · **Depends on:** all
+**Status:** ✅ Complete · **Depends on:** all
 
 ## Goal
 Turn the work into evidence a recruiter or interviewer can check in five minutes. That means the README results table, the latency numbers, and a short write-up with honest findings.
@@ -29,4 +29,4 @@ Turn the work into evidence a recruiter or interviewer can check in five minutes
 ## Acceptance criteria
 - [x] `make reproduce` from a clean tracked-file copy matched the README, dashboard summary and all three figures. Published measurements are sufficient for this report build.
 - [x] The roadmap's portfolio figures are linked to measured results. Each latency figure identifies the benchmark that produced it.
-- [ ] CI is green: Python unit tests and ruff, plus web build, lint, Vitest and Playwright on the replay build.
+- [x] The Python and web jobs passed for `54e3b0d`, including Ruff, pytest, the dashboard build and lint, Vitest, and Playwright on the replay build. [GitHub Actions run](https://github.com/Pgramer1/spidr/actions/runs/50894092002)
