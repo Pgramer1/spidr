@@ -2,6 +2,92 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-22 · Correction to de84ab2: compare recall at matched test FPR
+
+Earlier entries called recall at a threshold fit for 1% or 0.1% FPR on validation “recall at 1% or 0.1% FPR.” The threshold is deployable, but the FPR it produces on test depends on the model. The new test ROC columns compare ranking at a common FPR target, with conservative handling of tied scores. Keep the validation-fit recall and its realised test FPR for operating-point decisions.
+
+| IBM AML HI-Small, test | Seeds | R@1% test FPR | R@0.1% test FPR | Test FPR from val 1% threshold |
+|---|---:|---:|---:|---:|
+| XGB tabular | 5 | 0.465 ± 0.004 | 0.137 ± 0.004 | 1.03% |
+| XGB + R1 | 5 | 0.705 ± 0.004 | 0.508 ± 0.003 | 1.51% |
+| Edge GNN + R1 | 2 | 0.699 ± 0.003 | 0.531 ± 0.012 | 1.94% |
+| TGN + R1 | 3 | 0.741 ± 0.008 | 0.513 ± 0.009 | 2.22% |
+| XGB tabular, format-blind | 5 | 0.128 ± 0.003 | 0.028 ± 0.001 | 0.57% |
+| XGB + R1, format-blind | 5 | 0.535 ± 0.006 | 0.424 ± 0.006 | 2.13% |
+| Edge GNN + R1, format-blind | 2 | 0.538 ± 0.001 | 0.370 ± 0.002 | 4.54% |
+| TGN + R1, format-blind | 3 | 0.557 ± 0.026 | 0.371 ± 0.034 | 5.52% |
+
+- Graph features retain a large lift on both IBM variants. On HI-Small, XGB PR-AUC rises from 0.068 to 0.498 with graph features and from 0.008 to 0.321 without format. On LI-Small, matched recall at 0.1% rises from 0.056 to 0.201. On Elliptic, XGB with local and aggregated features reaches 0.698 at 0.1%, ahead of the tested GNNs. The full rerun table is in the README.
+- With format, TGN + R1 leads XGB + R1 by 0.036 at matched 1% FPR, down from 0.078 at the validation-fit thresholds. At matched 0.1%, the 0.005 gap is within seed variation. Edge GNN + R1 has the highest observed mean at 0.1% with two seeds. XGB + R1 still has higher PR-AUC than either GNN.
+- Format-blind TGN retains a 0.022 mean lead over XGB at matched 1%, within TGN's seed variation. At 0.1%, XGB leads by 0.053. The earlier claim that the format-blind GNNs beat XGB at both operating points does not hold. In the rerun, expected cost using each model's validation-fit cost threshold is $2.61M for blind TGN and $2.64M for blind XGB, a smaller gap than the earlier $0.21M difference.
+
+**Ring recall at matched 0.1% FPR on original test negatives** (k=2, seed 0)
+
+| Scenario | XGB + R1 | XGB blind | TGN + R1 | TGN blind |
+|---|---:|---:|---:|---:|
+| All injected (640) | 0.467 | 0.167 | 0.567 | 0.456 |
+| Default (64) | 0.578 | 0.219 | 0.594 | 0.406 |
+| Format mix (64) | 0.078 | 0.172 | 0.047 | 0.344 |
+| Adversarial (64) | 0.156 | 0.109 | 0.391 | 0.828 |
+| Native attempts (88) | 0.886 | 0.795 | 0.886 | 0.636 |
+
+The format artifact still accounts for much of the recall on default rings. Removing the format features helps both models on format-mix rings and reduces recall on default and native attempts. Format-blind TGN beats format-blind XGB on the injected scenarios in this run, while XGB catches more native attempts. The old 78–94% range for blind TGN came from the validation-fit threshold. At the matched FPR, blind TGN ranges from 30% to 83% across injected scenarios. This single-seed stress result supports further evaluation of TGN for injected rings. Its lower native recall and the observed same-stream score variation matter for the Tier-2 decision.
+
+## 2026-12-22 · Matched-FPR stress reruns (feature 11, offline)
+
+- The printed stress table used a validation-only aggregation and crashed when it selected `recall_k2@test 1%`. It now uses the same scenario summary as the JSON output, including the 1% and 0.1% targets derived from original test negatives. The regression test reproduced the crash and now checks both printed columns and saved recall. The 22 targeted tests passed.
+- Reran `s1_stress.yaml` and `s2_stress_format_blind.yaml` through `spidr.synth.stress` on Python 3.12.14 with the existing CUDA Torch 2.11.0+cu128 packages. The previous interpreter path was missing, so the runtime was installed under `.venv/runtime/` and used with the existing site-packages. The demo stack stayed stopped. Local logs are in `data/stress-reruns/`.
+- [Standard results](../results/s1_stress.json) and [format-blind results](../results/s2_stress_format_blind.json) cover the same 640 planted and 88 native rings for both models. Both matched-FPR recall columns were verified against the per-ring detections in each scenario and scenario-pattern group. XGB fit and scoring took 44.1 s and 34.7 s, and TGN took 1,022.1 s and 973.8 s, respectively.
+- XGB's validation scores were identical after injection. TGN's maximum validation score changes were 0.0483 and 0.0247, with same-stream replay differences of 0.136 and 0.294, respectively. The cross-model interpretation belongs in the matched-FPR correction entry.
+
+## 2026-12-21 · Phase 6b: robustness experiments (feature 11, offline)
+
+`python -m spidr.eval.robustness experiments/configs/x2_robustness.yaml` (16 IBM runs + 5 format-blind XGB runs, plus Elliptic). Every model is trained once on HI-Small, thresholds are fit on HI validation, and then everything below is scored **frozen**. `--table` prints the summary. Cross-model recall comparisons in this table use each model's own validation thresholds, whose real test FPRs differ (see the correction entry above), so read across rows with the FPR columns in view. Within-row comparisons (first → last window, HI → LI, seen → held out) use one threshold and are unaffected.
+
+**Decay within the test period (five 12 h windows, recall and real FPR at the "1%" val threshold)**
+
+| Rung | FPR first → last | Recall first → last | PR-AUC first → last |
+|---|---|---|---|
+| R0 | 0.8% → 1.2% | 0.36 → 0.44 | 0.052 → 0.088 |
+| R1 | 1.1% → 2.5% | 0.70 → 0.80 | 0.41 → 0.50 |
+| R2 | 1.6% → 2.4% | 0.73 → 0.83 | 0.36 → 0.56 |
+| R3 | 1.8% → 2.5% | 0.78 → 0.87 | 0.31 → 0.52 |
+| R1 format-blind | 1.4% → 2.8% | 0.53 → 0.66 | 0.25 → 0.41 |
+
+- No sign of decay, but the test period is too short to show any (56 h). Recall rises, and the false-positive rate rises with it. The FPR rise hits the graph models most: R1 goes from 1.1% to 2.7% in window 4.
+- The last 24 h are a different stream. Volume falls from 278–320k transfers per 12 h to 97k and 63k, while laundering transfers stay at 245 and 140. The base rate roughly triples, so per-window PR-AUC isn't comparable across windows.
+
+**Distribution shift: HI-Small → LI-Small (frozen HI models and thresholds, LI test)**
+
+| Rung | PR-AUC HI → LI | Recall @ HI "1%" thr, HI → LI | FPR on LI | Precision HI → LI |
+|---|---|---|---|---|
+| R0 | 0.068 → 0.011 | | 1.08% | 4.9% → 1.4% |
+| R1 | 0.498 → 0.158 | 0.757 → 0.589 | 1.46% | 5.3% → 2.2% |
+| R2 | 0.474 → 0.144 | 0.783 → 0.616 | 1.99% | 4.1% → 1.7% |
+| R3 | 0.386 → 0.103 | 0.834 → 0.702 | 2.39% | 3.8% → 1.7% |
+| R1 format-blind | 0.321 → 0.066 | 0.627 → 0.423 | 2.09% | 3.2% → 1.1% |
+
+- LI has half of HI's laundering rate (0.057% vs 0.113% of test transfers), so part of the PR-AUC drop is just the base rate: half the positives at the same false-alarm volume. The rest is ranking: precision falls more than 2× for every model. Recall falls less (R1 0.76 → 0.59).
+- **Thresholds transfer.** On LI, R1 runs at 1.46% FPR (1.51% on HI). Refitting thresholds on LI validation changes nothing material, so the drop comes from the model's ranking, not miscalibration.
+- Ordering doesn't change: R1 ≥ R2 > R3 on PR-AUC, and format-blind R1 loses the most (0.321 → 0.066, a 5× drop against R1's 3×).
+
+**Held-out patterns (CYCLE and STACK removed from training, recall at the "1%" val threshold on test)**
+
+| Rung | CYCLE seen → held out | STACK seen → held out |
+|---|---|---|
+| R0 | 0.76 → 0.77 | 0.75 → 0.75 |
+| R1 | 0.93 → 0.93 | 0.93 → 0.92 |
+| R2 | 0.99 → 0.99 | 0.97 → 0.95 |
+| R3 | 0.99 → 0.99 | 1.00 → 0.99 |
+| R1 format-blind | 0.76 → 0.78 | 0.80 → 0.78 |
+
+- **No model needs to have seen a pattern to catch it.** Small test counts (CYCLE 65 transfers / 25 attempts, STACK 107 / 23), so differences under ~0.05 are noise.
+- Even R0 catches 76% of CYCLE transfers without training on any. Format-blind R1 holds too, which rules out the format cue as the explanation. Ring-level k=2 recall at 1% for format-blind R1 is also unchanged (CYCLE 0.81 → 0.85). The graph features describe "money moving unusually through this account", not a specific shape.
+
+**Elliptic: the dark-market shutdown (per-step test F1, val threshold)**
+- Every model collapses after step 43: XGB (local) 0.84 → 0.04, XGB with all features 0.85 → 0.02, GNNs 0.5–0.7 → 0.01–0.05. LR (local + agg) falls least (0.42 → 0.15) but starts from much lower.
+- This is the known result for this dataset. The illicit activity after the shutdown looks different, and nothing trained before it generalises. Graph features don't help here either.
+
 ## 2026-12-21 · Phase 6a: format-blind models (feature 11, offline)
 
 **Setup**

@@ -77,3 +77,16 @@ def test_summarize_keys(scored):
     out = m.summarize(y[:2500], s[:2500], y[2500:], s[2500:])
     assert {"test_pr_auc", "test_recall@fpr0.01", "test_f1"} <= out.keys()
     assert out["test_realised_fpr@0.01"] < 0.03
+
+
+def test_roc_recall_is_immune_to_a_val_test_score_shift(scored):
+    # Same ranking quality on test, but every test score shifted up: the val threshold
+    # now flags far more than 1% of test negatives, and its recall is inflated by that.
+    # The ROC point reads the test curve at exactly 1% FPR, so it doesn't move.
+    y, s = scored
+    base = m.summarize(y[:2500], s[:2500], y[2500:], s[2500:])
+    shifted = m.summarize(y[:2500], s[:2500], y[2500:], s[2500:] + 1.0)
+    assert shifted["test_realised_fpr@0.01"] > 0.05
+    assert shifted["test_recall@fpr0.01"] > base["test_recall@fpr0.01"]
+    assert shifted["test_roc_recall@fpr0.01"] == base["test_roc_recall@fpr0.01"]
+    assert base["test_roc_recall@fpr0.01"] == m.recall_at_fpr(y[2500:], s[2500:], 0.01)

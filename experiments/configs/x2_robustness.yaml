@@ -1,0 +1,21 @@
+# Feature 11 distribution-shift experiments on IBM AML (spidr.eval.robustness):
+# decay over 12h test windows, HI-Small -> LI-Small prevalence shift with frozen
+# thresholds, and held-out ring patterns (labels removed from train + val only).
+# Elliptic decay / shutdown is read from the r*_elliptic results.
+name: x2_robustness
+variant: HI-Small
+shift_variant: LI-Small
+data_root: data/raw/ibm_aml
+window_h: 12
+holdout_patterns: [CYCLE, STACK]
+seeds: [0, 1, 2, 3, 4]
+models:
+  - {model: lr, seeds: [0], features: tabular+graph, rung: Floor, label: "LR (tabular + graph)"}
+  - {model: xgb, features: tabular, rung: R0, label: "XGB (tabular)"}
+  - {model: xgb, features: tabular+graph, rung: R1, label: "XGB (tabular + graph)"}
+  - {model: edge_gnn, seeds: [0, 1], features: tabular+graph, params: {max_epochs: 15, patience: 4},
+     rung: R2, label: "Edge GNN (tabular + R1 graph)"}
+  - {model: tgn, seeds: [0, 1, 2], features: tabular+graph, rung: R3, label: "TGN (tabular + R1 graph)"}
+  # Held-out check without the ACH cue that every listed attempt shares
+  - {model: xgb, features: tabular+graph-format, rung: R1 format-blind,
+     label: "XGB (tabular + graph, format-blind)"}

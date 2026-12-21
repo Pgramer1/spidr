@@ -156,12 +156,20 @@ def latency_summary(latencies_ms: Sequence[float]) -> dict[str, float]:
 
 
 def summarize(y_val, s_val, y_test, s_test, fprs: Sequence[float] = (0.01, 0.001)) -> dict:
-    """Standard report: thresholds fit on validation, everything measured on test."""
+    """Standard report: thresholds fit on validation, everything measured on test.
+
+    ``test_recall@fpr{f}`` is the deployable number: the threshold comes from validation,
+    so its realised test FPR (``test_realised_fpr@{f}``) can drift well away from ``f``,
+    differently per model. To compare *rankings* across models at the same FPR, use
+    ``test_roc_recall@fpr{f}``: the test ROC curve read at FPR ``f``. It is a summary of
+    the test scores like PR-AUC; nothing is selected or deployed with it.
+    """
     out: dict[str, float] = {"test_pr_auc": pr_auc(y_test, s_test)}
     for f in fprs:
         t = threshold_at_fpr(y_val, s_val, f)
         out[f"test_recall@fpr{f:g}"] = recall_at_threshold(y_test, s_test, t)
         out[f"test_realised_fpr@{f:g}"] = fpr_at_threshold(y_test, s_test, t)
+        out[f"test_roc_recall@fpr{f:g}"] = recall_at_fpr(y_test, s_test, f)
     t_f1 = best_f1_threshold(y_val, s_val)
     out["test_f1"] = minority_f1(y_test, s_test, t_f1)
     out["val_pr_auc"] = pr_auc(y_val, s_val)

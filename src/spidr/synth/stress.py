@@ -3,7 +3,10 @@
     uv run python -m spidr.synth.stress experiments/configs/s1_stress.yaml
 
 Models are trained once on the original stream (out-of-time, as everywhere else). Alert
-thresholds are fixed on the original validation scores at 1% and 0.1% FPR. The injected
+thresholds are fixed on the original validation scores at 1% and 0.1% FPR; their realised
+FPR on the original test negatives is recorded, and the "test 1%" / "test 0.1%" columns
+repeat the ring metrics at thresholds that flag exactly that share of the original test
+negatives (matched FPR, for comparing models; not deployable). The injected
 stream is then replayed through the same online feature engine and scored. Injection only
 touches the test period, so validation scores are unchanged (checked).
 
@@ -90,9 +93,9 @@ def ring_table(data: Prepared, scores: np.ndarray, thresholds: dict, ids: set | 
     return out.with_columns(cols, duration_h=(pl.col("end") - pl.col("start")) / 3600)
 
 
-def summarise(t: pl.DataFrame, by: list[str]) -> pl.DataFrame:
+def summarise(t: pl.DataFrame, by: list[str], tags=tuple(FPRS)) -> pl.DataFrame:
     aggs = [pl.len().alias("rings")]
-    for tag in FPRS:
+    for tag in tags:
         aggs += [
             pl.col(f"det_k1@{tag}").mean().alias(f"recall_k1@{tag}"),
             pl.col(f"det_k2@{tag}").mean().alias(f"recall_k2@{tag}"),
@@ -125,7 +128,7 @@ def pattern_stats(df: pl.DataFrame, rings: list, scenario: str = "default") -> l
 
 
 def run(path: str | Path) -> dict:
-    cfg = yaml.safe_load(Path(path).read_text())
+    cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     seed, feats = cfg.get("seed", 0), cfg["features"]
     df = load_ibm_frame(cfg["data_root"], cfg["variant"])
     orig = prepare_ibm_frame(df, feats, variant=cfg["variant"])
@@ -160,6 +163,15 @@ def run(path: str | Path) -> dict:
             tag: threshold_at_fpr(orig.y[orig.split.val], s_orig[orig.split.val], f)
             for tag, f in FPRS.items()
         }
+        # Val thresholds can land far from their nominal FPR on test, differently per
+        # model. "test X%" thresholds flag exactly X% of the original test negatives, so
+        # ring recall can be compared across models at the same realised FPR.
+        te, neg = orig.split.test, orig.split.test & (orig.y == 0)
+        realised = {tag: float((s_orig[neg] > t).mean()) for tag, t in thr.items()}
+        thr |= {
+            f"test {tag}": threshold_at_fpr(orig.y[te], s_orig[te], f) for tag, f in FPRS.items()
+        }
+        tags = tuple(thr)
         val_shift = float(np.abs(s_orig[orig.split.val] - s_inj[inj.split.val]).max())
         t_inj = ring_table(inj, s_inj, thr, injected_ids).with_columns(
             scenario=pl.col("attempt_id").replace_strict(scenario_of, return_dtype=pl.Utf8)
@@ -168,31 +180,36 @@ def run(path: str | Path) -> dict:
             scenario=pl.lit("native")
         )
         both = pl.concat([t_inj, t_nat], how="diagonal")
+        by_scenario = summarise(both, ["scenario"], tags)
         result["models"][mdl["label"]] = {
             "thresholds": thr,
+            "realised_test_fpr": realised,
             "max_val_score_change": val_shift,
             "max_score_change_same_stream_replay": noise,
             "rings": both.to_dicts(),
             "seconds": round(time.perf_counter() - t0, 1),
-            "by_scenario": summarise(both, ["scenario"]).to_dicts(),
-            "by_scenario_pattern": summarise(both, ["scenario", "pattern"]).to_dicts(),
+            "by_scenario": by_scenario.to_dicts(),
+            "by_scenario_pattern": summarise(both, ["scenario", "pattern"], tags).to_dicts(),
         }
         print(
             f"{mdl['label']}: done in {time.perf_counter() - t0:.0f}s "
-            f"(max val score change {val_shift:.2e}, same-stream replay noise {noise:.2e})",
+            f"(max val score change {val_shift:.2e}, same-stream replay noise {noise:.2e}, "
+            f"realised test FPR {realised})",
             flush=True,
         )
         with pl.Config(
             tbl_rows=30, tbl_cols=12, tbl_width_chars=200, tbl_formatting="ASCII_MARKDOWN"
         ):
             print(
-                summarise(both, ["scenario"]).select(
+                by_scenario.select(
                     "scenario",
                     "rings",
                     "recall_k1@1%",
                     "recall_k2@1%",
                     "recall_k1@0.1%",
                     "recall_k2@0.1%",
+                    "recall_k2@test 1%",
+                    "recall_k2@test 0.1%",
                     "median_ttd_h@0.1%",
                     "caught_before_end@0.1%",
                 ),
@@ -200,7 +217,7 @@ def run(path: str | Path) -> dict:
             )
 
     out = Path(cfg.get("results_dir", "results")) / f"{cfg['name']}.json"
-    out.write_text(json.dumps(result, indent=1, default=str))
+    out.write_text(json.dumps(result, indent=1, default=str), encoding="utf-8")
     return result
 
 

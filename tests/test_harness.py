@@ -82,6 +82,9 @@ def test_elliptic_and_ibm_end_to_end(workdir):
     assert i_rows[0]["test_pr_auc"] > 0.5
     assert i_rows[0]["test_cost_usd"] <= i_rows[0]["test_cost_flag_none_usd"]
     assert (workdir / "data/features/ibm_TEST_base.parquet").exists()
+    saved = np.load(workdir / "data/scores/i/xgb_tabular_s0.npz")
+    assert saved["test"].shape == (i_rows[0]["test"],)
+    assert "test_roc_recall@fpr0.01" in i_rows[0]
 
     lines = (workdir / "results/e.jsonl").read_text().splitlines()
     assert len(lines) == 4 and json.loads(lines[0])["experiment"] == "e"

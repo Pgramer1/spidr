@@ -17,8 +17,10 @@ import numpy as np
 
 METRICS = [
     ("test_pr_auc", "PR-AUC"),
-    ("test_recall@fpr0.01", "R@1%FPR"),
-    ("test_recall@fpr0.001", "R@0.1%FPR"),
+    ("test_roc_recall@fpr0.01", "R@1%FPR"),
+    ("test_roc_recall@fpr0.001", "R@0.1%FPR"),
+    ("test_recall@fpr0.01", "R, val 1% thr"),
+    ("test_realised_fpr@0.01", "its test FPR"),
     ("test_f1", "F1"),
     ("test_cost_usd", "Cost (USD)"),
     ("test_cost_flag_none_usd", "Cost, no alerts"),
@@ -29,7 +31,9 @@ DATASET_NAMES = {"elliptic": "Elliptic", "ibm_aml": "IBM AML"}
 def load_rows(results_dir: str | Path = "results") -> list[dict]:
     rows = []
     for p in sorted(Path(results_dir).glob("*.jsonl")):
-        rows += [json.loads(line) for line in p.read_text().splitlines() if line.strip()]
+        rows += [
+            json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()
+        ]
     return rows
 
 
@@ -61,6 +65,8 @@ def _fmt(v: dict | None, key: str) -> str:
         return f"{v['mean'] / 1e6:,.2f}M ± {v['std'] / 1e6:,.2f}M"
     if key == "test_cost_flag_none_usd":
         return f"{v['mean'] / 1e6:,.2f}M"
+    if "realised_fpr" in key:
+        return f"{100 * v['mean']:.1f}%"
     return f"{v['mean']:.3f} ± {v['std']:.3f}"
 
 
@@ -83,6 +89,12 @@ def to_markdown(aggs: list[dict]) -> str:
                 + " |"
             )
         parts.append("\n".join(lines))
+    parts.append(
+        "R@x%FPR: recall where the *test* ROC curve is at x% FPR, so every model is compared "
+        "at the same false-positive rate (— = run predates this metric). R, val 1% thr: "
+        "recall at the deployable threshold fit on validation for 1% FPR; its test FPR is "
+        "what that threshold actually flags on test, which drifts differently per model."
+    )
     return "\n\n".join(parts)
 
 
@@ -100,7 +112,7 @@ def update_readme(markdown: str, readme: str | Path = "README.md") -> None:
 
 def main(results_dir: str = "results", readme: str = "README.md") -> str:
     aggs = aggregate(load_rows(results_dir))
-    Path(results_dir, "summary.json").write_text(json.dumps(aggs, indent=2))
+    Path(results_dir, "summary.json").write_text(json.dumps(aggs, indent=2), encoding="utf-8")
     md = to_markdown(aggs)
     update_readme(md, readme)
     return md

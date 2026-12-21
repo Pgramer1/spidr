@@ -1,12 +1,12 @@
 # 11 · Robustness, drift monitoring and explainability
 
-**Status:** 🟨 in progress (format-blind done; shift experiments running) · **Depends on:** 02, 03, 04 (the experiments); 07, 09 (the live monitoring)
+**Status:** ✅ Offline complete · ⬜ Live pending · **Depends on:** 02, 03, 04 (the experiments); 07, 09 (the live monitoring)
 
 ## Goal
 Show that the system holds up, or fails in a way we can see coming, when fraud changes. Every alert should also carry a reason an analyst can act on.
 
 ## 1. Distribution-shift experiments (offline)
-All of these use frozen models and thresholds taken from the validation period.
+The shift experiments use frozen models and validation-fit thresholds. Cross-model format-blind and stress comparisons use recall at matched test FPR.
 
 | Experiment | How | What it shows |
 |---|---|---|
@@ -16,7 +16,7 @@ All of these use frozen models and thresholds taken from the validation period.
 | Format-blind model | Retrain R1 (and TGN) without payment-format features, then rerun the feature 06 stress test. | Every AMLworld attempt is ACH, and format-mix rings are caught only about 15% of the time (feature 06). This measures how much of the graph lift survives without that dataset artifact. |
 | Unseen ring pattern | Hold out one pattern type (e.g. CYCLE, then STACK) from the training labels. Those transfers stay in the graph but leave the loss. Then measure ring recall on that pattern in test. | Whether graph features and GNNs catch fraud *structures* they never saw labeled. This is the key argument for graph methods. |
 
-Every model on the ladder (LR, R0, R1, R2, R3) runs through each experiment, and the results go into one robustness table.
+The IBM AML table covers LR and R0–R3 across the shift and format-blind experiments. Its stress columns describe the XGB and TGN models that ran on the injected streams. The Elliptic shutdown table covers the Elliptic models. Generate both tables with `uv run python -m spidr.eval.robustness --table`.
 
 ## 2. Drift monitoring (online)
 - `monitoring/drift.py`:
@@ -33,8 +33,8 @@ Every model on the ladder (LR, R0, R1, R2, R3) runs through each experiment, and
 - **Global:** a SHAP summary of the R1 model, and the importance of graph vs tabular feature groups, for the write-up.
 
 ## Acceptance criteria
-- [ ] A robustness table with all four experiments × all ladder models.
-- [ ] The unseen-pattern experiment is reported honestly, whichever way it goes.
+- [x] The robustness table covers the ladder across decay, prevalence shift, held-out patterns and format blindness. Results are in [x2_robustness.json](../../results/x2_robustness.json) and [x1_format_blind.jsonl](../../results/x1_format_blind.jsonl).
+- [x] The unseen-pattern results and matched-FPR correction are recorded in the [project journal](../LOG.md).
 - [ ] Live drift: the switch from HI to LI is flagged (PSI > 0.25 on the score or at least one top feature) within 60 s of replay time.
 - [ ] Every alert in the UI shows its top contributing features. Ring alerts show explained edges.
 

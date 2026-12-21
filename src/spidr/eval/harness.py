@@ -9,6 +9,7 @@ always reflect the current code and config.
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -28,7 +29,9 @@ from spidr.eval.metrics import (
 from spidr.models.baselines import make_model
 
 
-def evaluate_run(data: Prepared, model_name: str, params: dict, seed: int) -> dict:
+def evaluate_run(
+    data: Prepared, model_name: str, params: dict, seed: int, scores_path: Path | None = None
+) -> dict:
     sp = data.split
     model = make_model(model_name, seed, params)
     t0 = time.perf_counter()
@@ -42,6 +45,8 @@ def evaluate_run(data: Prepared, model_name: str, params: dict, seed: int) -> di
         fit_s = time.perf_counter() - t0
         s_val, s_test = model.predict(data.X[sp.val]), model.predict(data.X[sp.test])
     y_val, y_test = data.y[sp.val], data.y[sp.test]
+    if scores_path is not None:
+        save_scores(scores_path, s_val, s_test)
 
     row: dict = {
         "seed": seed,
@@ -83,26 +88,41 @@ def evaluate_run(data: Prepared, model_name: str, params: dict, seed: int) -> di
 
 
 def pattern_breakdown(data: Prepared, s_val: np.ndarray, s_test: np.ndarray) -> dict:
-    """Test recall of laundering transfers and rings, by pattern, at the val 1%-FPR threshold.
+    """Test recall of laundering transfers and rings, by pattern, at 1% FPR.
 
+    ``@fpr0.01``: the deployable threshold, fit on validation. ``@test_fpr0.01``: the
+    threshold that flags exactly 1% of test negatives, so models are compared at the same
+    realised FPR (a reading of the test ROC curve; nothing is fit with it).
     Transfers that are laundering but belong to no listed attempt count as 'UNLISTED'.
     """
     sp = data.split
-    thr = threshold_at_fpr(data.y[sp.val], s_val, 0.01)
-    flagged = s_test > thr
     y = data.y[sp.test]
     pat = data.meta["pattern"][sp.test]
     pat = np.where((y == 1) & (pat == ""), "UNLISTED", pat)
-    by_pattern = {
-        str(p): float(flagged[(y == 1) & (pat == p)].mean()) for p in np.unique(pat[y == 1])
-    }
     att = data.meta["attempt_id"][sp.test]
     ids = [int(a) if a >= 0 else None for a in att]
     pattern_of = {int(a): str(p) for a, p in zip(att, pat, strict=True) if a >= 0}
-    return {
-        "test_recall_by_pattern@fpr0.01": by_pattern,
-        "test_ring_recall@fpr0.01": ring_recall(ids, flagged, pattern_of),
-    }
+    out: dict = {}
+    for tag, thr in (
+        ("fpr0.01", threshold_at_fpr(data.y[sp.val], s_val, 0.01)),
+        ("test_fpr0.01", threshold_at_fpr(y, s_test, 0.01)),
+    ):
+        flagged = s_test > thr
+        out[f"test_recall_by_pattern@{tag}"] = {
+            str(p): float(flagged[(y == 1) & (pat == p)].mean()) for p in np.unique(pat[y == 1])
+        }
+        out[f"test_ring_recall@{tag}"] = ring_recall(ids, flagged, pattern_of)
+    return out
+
+
+def save_scores(path: Path, s_val: np.ndarray, s_test: np.ndarray) -> None:
+    """Val and test scores as float32, so later metrics need no refit (``data/`` is ignored)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(path, val=s_val.astype(np.float32), test=s_test.astype(np.float32))
+
+
+def _slug(label: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
 
 
 def run_config(path: str | Path, results_dir: str | Path = "results") -> list[dict]:
@@ -111,6 +131,7 @@ def run_config(path: str | Path, results_dir: str | Path = "results") -> list[di
     out_path.parent.mkdir(parents=True, exist_ok=True)
     rows: list[dict] = []
     cache: dict[str, Prepared] = {}
+    scores_dir = Path(cfg.get("scores_dir", "data/scores")) / cfg["name"]
     with out_path.open("w") as f:
         for spec in cfg["runs"]:
             feats = spec["features"]
@@ -118,15 +139,22 @@ def run_config(path: str | Path, results_dir: str | Path = "results") -> list[di
                 cache[feats] = prepare(
                     cfg["dataset"], feats, cfg["data_root"], cfg.get("variant", "HI-Small")
                 )
+            label = spec.get("label", f"{spec['model']}:{feats}")
             for seed in spec.get("seeds", cfg.get("seeds", [0])):
                 row = {
                     "experiment": cfg["name"],
                     "dataset": cfg["dataset"],
                     "variant": cfg.get("variant"),
                     "model": spec["model"],
-                    "label": spec.get("label", f"{spec['model']}:{feats}"),
+                    "label": label,
                     "features": feats,
-                    **evaluate_run(cache[feats], spec["model"], spec.get("params", {}), seed),
+                    **evaluate_run(
+                        cache[feats],
+                        spec["model"],
+                        spec.get("params", {}),
+                        seed,
+                        scores_dir / f"{_slug(label)}_s{seed}.npz",
+                    ),
                 }
                 f.write(json.dumps(row) + "\n")
                 f.flush()
