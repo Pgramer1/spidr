@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 CYCLE_MAX_LEN = 6
 NODE_BUDGET = 200  # accounts per candidate component
 FANOUT_CAP = 50  # suspicious edges followed per account
+CYCLE_STEP_BUDGET = 200_000  # edges followed per component in the cycle search
 HUB_MIN = 3  # distinct counterparties that make a fan-in / fan-out hub
 
 
@@ -100,17 +101,24 @@ def candidate(g: RingGraph, seed: str) -> list[Edge]:
 
 def simple_cycles(edges: list[Edge], max_len: int = CYCLE_MAX_LEN) -> list[list[str]]:
     """Directed simple cycles of 2..max_len accounts, each reported once (from its least
-    account). Self-transfers are not cycles here."""
-    adj: dict[str, set[str]] = defaultdict(set)
+    account). Self-transfers are not cycles here. The search stops after
+    ``CYCLE_STEP_BUDGET`` steps and returns what it has: a dense component has far more
+    cycles than an alert needs, and listing them all would stall the detector."""
+    succ: dict[str, set[str]] = defaultdict(set)
     for e in edges:
         if e.src != e.dst:
-            adj[e.src].add(e.dst)
+            succ[e.src].add(e.dst)
+    adj = {a: sorted(s) for a, s in succ.items()}  # fixed order, so a cut-off is repeatable
     found = []
+    steps = 0
     for start in sorted(adj):
         stack = [(start, [start])]
         while stack:
             node, path = stack.pop()
             for nxt in adj.get(node, ()):
+                steps += 1
+                if steps > CYCLE_STEP_BUDGET:
+                    return found
                 if nxt == start and len(path) >= 2:
                     found.append(path)
                 elif nxt > start and nxt not in path and len(path) < max_len:

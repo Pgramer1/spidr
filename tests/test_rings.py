@@ -44,6 +44,16 @@ def test_cycles_found_once_each_and_bounded():
     assert len(R.simple_cycles([E(a, b) for a, b in ring7], max_len=7)) == 1
 
 
+def test_cycle_search_is_bounded_on_dense_components(monkeypatch):
+    nodes = [f"n{i:02}" for i in range(12)]
+    dense = [E(a, b) for a in nodes for b in nodes if a != b]
+    full = R.simple_cycles(dense, max_len=4)
+    monkeypatch.setattr(R, "CYCLE_STEP_BUDGET", 500)
+    cut = R.simple_cycles(dense, max_len=4)
+    assert 0 < len(cut) <= 500 < len(full)
+    assert cut == R.simple_cycles(list(reversed(dense)), max_len=4)  # repeatable
+
+
 def test_hubs_and_score():
     s = R.describe(
         [E("h", c, score=sc) for c, sc in zip("xyzw", [0.9, 0.8, 0.7, 0.1], strict=True)]

@@ -14,10 +14,11 @@ the first message (see ``scorer``), so on a fresh start the processor builds it 
 the training-schema frame (transfers before ``SPIDR_REPLAY_FROM``) and caches that as
 a "warm" snapshot. While running it snapshots state + the last folded offset every
 ``SPIDR_SNAPSHOT_EVERY_S`` (written by a forked child, so scoring doesn't pause; inline
-where there is no fork) and on SIGTERM. A restart restores the snapshot and resumes
-at that offset: messages after it are re-read and re-scored, so features have no gap
-and are exactly what an uninterrupted run computes; downstream sees those scores
-twice (at-least-once; ``txn_id`` identifies duplicates). The snapshot is checked
+where there is no fork) and on SIGTERM. A snapshot is taken only once the broker has
+acknowledged every score up to its offset, so a crash can't lose one. A restart restores
+the snapshot and resumes at that offset: messages after it are re-read and re-scored, so
+features have no gap and are exactly what an uninterrupted run computes; downstream
+sees those scores twice (at-least-once; ``txn_id`` identifies duplicates). The snapshot is checked
 against the topic (the message at its offset must carry its ``txn_id``), so a snapshot
 from an earlier topic falls back to the warm state.
 """
@@ -103,6 +104,34 @@ def write_redis(pipe, scores: list[dict], alerts: list[dict], stats: dict) -> No
     pipe.hincrby("spidr:stats", "alerts", len(alerts))
     pipe.hset("spidr:stats", mapping=stats)
     pipe.execute()
+
+
+class Publisher:
+    """Kafka producer wrapper that knows whether everything published was acknowledged."""
+
+    def __init__(self, producer):
+        self.producer = producer
+        self.error = None  # first delivery failure, if any
+
+    def on_delivery(self, err, _msg) -> None:
+        if err is not None and self.error is None:
+            self.error = err
+
+    def publish(self, topic: str, payloads: list[dict]) -> None:
+        for p in payloads:
+            kw = {"key": p["src"], "value": json.dumps(p), "on_delivery": self.on_delivery}
+            while True:
+                try:
+                    self.producer.produce(topic, **kw)
+                    break
+                except BufferError:  # local queue full: let deliveries drain, then retry
+                    self.producer.poll(0.1)
+
+    def confirm(self, timeout_s: float = 30) -> None:
+        """Block until every message is acknowledged; raise if any wasn't."""
+        left = self.producer.flush(timeout_s)
+        if left or self.error is not None:
+            raise RuntimeError(f"{left} messages unacknowledged, delivery error: {self.error}")
 
 
 def snapshot_paths(cfg: Settings) -> tuple[Path, Path]:
@@ -211,6 +240,7 @@ def main() -> None:
         }
     )
     producer = Producer({"bootstrap.servers": cfg.bootstrap, "linger.ms": 0, "acks": 1})
+    publisher = Publisher(producer)
     rds = None
     if cfg.redis_url:
         import redis
@@ -269,10 +299,8 @@ def main() -> None:
                 batch.append(d)
         if batch:
             scores, alerts = handler.handle(batch)
-            for p in scores:
-                producer.produce(cfg.topic("scores"), key=p["src"], value=json.dumps(p))
-            for a in alerts:
-                producer.produce(cfg.topic("alerts"), key=a["src"], value=json.dumps(a))
+            publisher.publish(cfg.topic("scores"), scores)
+            publisher.publish(cfg.topic("alerts"), alerts)
             producer.poll(0)
             done = time.time()
             lat.extend(1000 * (done - p["produced_at"]) for p in scores if p["produced_at"])
@@ -314,6 +342,7 @@ def main() -> None:
             child = None
         if child is None and now - last_snap >= cfg.snapshot_every_s and scorer.offset >= 0:
             t0 = time.perf_counter()
+            publisher.confirm()  # on failure: exit, and restart from the previous snapshot
             scorer.compact_ids()
             child = snapshot_in_background(scorer, snap)
             print(
@@ -322,7 +351,7 @@ def main() -> None:
                 flush=True,
             )
             last_snap = time.time()
-    producer.flush(10)
+    publisher.confirm()
     if child is not None:
         os.waitpid(child, 0)
     if rds is not None:
