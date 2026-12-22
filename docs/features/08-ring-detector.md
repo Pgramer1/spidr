@@ -14,7 +14,7 @@ Turn individual transaction alerts into **ring alerts**: groups of accounts acti
 ## Acceptance criteria
 - [x] A ring update followed its triggering alert within 2.79 s in the held-out replay.
 - [x] The seed-2 replay caught 180 of 320 injected attempts. At final emission, 81.8% of distinct ring IDs held at least two transfers from an attempt.
-- [x] Tier-2 delay was 1.99 s p95, measured from triggering score to ring alert. See [ring_eval.json](../../results/ring_eval.json).
+- [x] Tier-2 delay was 1.96 s p95 in the rerun (1.99 s in the first run), measured from triggering score to ring alert. See [ring_eval.json](../../results/ring_eval.json).
 
 ## Tests
 - Hand-built subgraphs give the expected components, cycles and pattern guess.

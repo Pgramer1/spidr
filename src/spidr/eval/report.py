@@ -114,24 +114,30 @@ def benchmark_markdown(results_dir: Path) -> str:
     parts: list[str] = []
     latency = results_dir / "bench_latency.json"
     if latency.exists():
-        by_mode: dict[int, list[dict]] = defaultdict(list)
+        by_mode: dict[tuple[int, bool, int], list[dict]] = defaultdict(list)
         for sweep in json.loads(latency.read_text(encoding="utf-8")):
-            by_mode[sweep["batch_max"]].extend(sweep["steps"])
+            key = (sweep["batch_max"], sweep.get("tier2", False), int(sweep["seconds_per_step"]))
+            by_mode[key].extend(sweep["steps"])
         lines = [
             "### Streaming latency",
             "",
-            "| Max batch | Fastest tested passing rate, transfers/s | p50 | p95 | p99 |",
-            "|---:|---:|---:|---:|---:|",
+            "| Max batch | Ring detector | Step | Fastest passing rate (/s) | p50 | p95 | p99 |",
+            "|---:|---|---:|---:|---:|---:|---:|",
         ]
-        for size, steps in sorted(by_mode.items()):
+        for (size, tier2, seconds), steps in sorted(by_mode.items()):
             passing = [s for s in steps if s["scored"] == s["sent"] and s["p95_ms"] < 100]
             if passing:
                 row = max(passing, key=lambda s: s["achieved_rate"])
                 lines.append(
-                    f"| {size} | {row['achieved_rate']:,.1f} | {row['p50_ms']:.1f} ms | "
+                    f"| {size} | {'running' if tier2 else 'off'} | {seconds} s | "
+                    f"{row['achieved_rate']:,.1f} | {row['p50_ms']:.1f} ms | "
                     f"{row['p95_ms']:.1f} ms | {row['p99_ms']:.1f} ms |"
                 )
         parts.append("\n".join(lines))
+        parts.append(
+            "The processor snapshots its state every 120 s, which briefly delays scoring. "
+            "Only the steps longer than that are sure to include one."
+        )
 
     memory = results_dir / "stream_memory.json"
     if memory.exists():

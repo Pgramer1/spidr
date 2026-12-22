@@ -24,7 +24,7 @@ Redpanda, Redis, the replay producer, the processor, and Docker Compose. The rin
 ## Acceptance criteria
 - [x] The Tier-1 Compose services start with prepared data and model artifacts. Fresh broker and Redis instances were used for the official sweeps.
 - [x] Online and offline scores match. The in-process check matched 10,000 feature rows exactly. See [stream_parity.json](../../results/stream_parity.json).
-- [x] The highest tested rates under 100 ms p95 were 9,988.4/s at 59.0 ms with batching and 299.6/s at 53.6 ms with batch size one. See [bench_latency.json](../../results/bench_latency.json).
+- [x] The highest tested rates under 100 ms p95 were 9,988.4/s at 59.0 ms with batching and 299.6/s at 53.6 ms with batch size one, both in 30 s steps with Tier 1 alone. With the ring detector and drift monitor running, 5,998.4/s held 51.3 ms p95 over 150 s including a snapshot. See [bench_latency.json](../../results/bench_latency.json).
 - [x] The processor restored its snapshot and resumed at the next Kafka offset. The first 1,000 scores after restart matched offline within `1e-6`.
 
 ## Tests

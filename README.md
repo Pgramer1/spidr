@@ -1,11 +1,11 @@
 # SPIDR
 
-Streaming fraud-ring detection over an evolving transaction graph: score each
-transaction in < 100 ms against a bounded live graph, flag and explain laundering
-rings, and measure how much the graph adds over tabular baselines in recall,
+Streaming fraud-ring detection over an evolving transaction graph. Score transfers
+against a bounded live graph, flag and explain laundering rings, and measure how
+much the graph adds over tabular baselines in recall,
 simulated cost and resilience to distribution shift.
 
-> Status: **Serving, streaming and live monitoring complete**. The processor sustained 9,988 transfers/s at 59.0 ms p95 in the host-to-host benchmark. The read-only score API measured 4.81 ms p95 inside Compose. The [project journal](docs/LOG.md) reports the benchmarks, live drift test and matched-FPR results.
+> Status: **Serving, streaming and live monitoring complete**. With the ring detector and drift monitor running, the pipeline sustained 5,998 transfers/s at 51.3 ms p95 for 150 s, including a state snapshot. The read-only score API measured 4.81 ms p95 inside Compose. The [project journal](docs/LOG.md) reports the benchmarks, live drift test and matched-FPR results.
 > Plan: [docs/ROADMAP.md](docs/ROADMAP.md) · Feature specs: [docs/features/](docs/features/)
 
 [Open the replay dashboard](https://pgramer1.github.io/spidr/) · [Technical write-up](reports/writeup.md)
@@ -19,10 +19,11 @@ simulated cost and resilience to distribution shift.
 Two tiers. **Tier 1 (inline):** an incremental graph-feature engine + XGBoost scores
 every transaction off a Redpanda topic. **Tier 2 (async):** a ring detector expands
 bounded components around flagged transfers, scores them using Tier-1 edge scores and emits ring alerts.
-Training features are produced by replaying history through the *same* online feature
-engine, so offline and online features can't drift apart. A FastAPI backend streams
-scores, explained alerts, ring alerts and drift metrics to a React analyst dashboard.
-A static replay build of the dashboard serves as the public demo.
+The offline and live paths share the feature engine and feature layout. Redpanda carries
+transactions, scores, and alerts. Redis holds hot account, alert, ring, and drift summaries.
+The windowed graph lives in process memory, with disk snapshots for recovery.
+FastAPI serves dashboard data through REST and pushes stats, alerts, and ring updates over
+Server-Sent Events. The static GitHub Pages build plays a recorded session without the backend.
 
 ```mermaid
 flowchart LR
@@ -57,11 +58,14 @@ uv run --with kaggle kaggle datasets download ealtman2019/ibm-transactions-for-a
 
 Elliptic files may land in a nested `elliptic_bitcoin_dataset/` folder. Pass that folder to `load_elliptic`.
 
+The frozen HI-to-LI robustness experiment also needs `LI-Small_Trans.csv` and
+`LI-Small_Patterns.txt` in `data/raw/ibm_aml/`. Download them from the same IBM AML dataset.
+
 ## Setup
 
 ```bash
 uv sync                    # core: polars, xgboost, sklearn
-uv run pytest              # tests run on tiny fixtures, no downloads needed
+uv run --extra stream pytest -m "not slow"   # include API tests without starting Docker
 ```
 
 GNN experiments use the CUDA extra on Windows or WSL2. Run `uv sync --extra gnn`
@@ -76,9 +80,14 @@ docker compose build processor web
 docker compose up
 ```
 
-Open the live dashboard at `http://localhost:8080`, or run `npm install` and
-`npm run build:replay` in `web/` for the backend-free version. Model training
-and evaluation configs live in `experiments/configs/`.
+Open the [local dashboard](http://localhost:8080/) and [API docs](http://localhost:8000/docs).
+For a fresh replay with the held-out synthetic rings, set
+`SPIDR_PRODUCER_ARGS="--inject experiments/configs/demo_rings.yaml"` in the Compose
+environment before starting the stack. The producer stops when the replay reaches the
+end of the test period. The dashboard can still show buffered alerts and rings after that.
+
+For a backend-free local preview, run `npm ci`, `npm run build:replay`, and
+`npm run preview` in `web/`. Model training and evaluation configs live in `experiments/configs/`.
 
 ## Evaluation rules
 
@@ -196,10 +205,14 @@ R@x%FPR: recall where the *test* ROC curve is at x% FPR, so every model is compa
 
 ### Streaming latency
 
-| Max batch | Fastest tested passing rate, transfers/s | p50 | p95 | p99 |
-|---:|---:|---:|---:|---:|
-| 1 | 299.6 | 47.0 ms | 53.6 ms | 56.9 ms |
-| 256 | 9,988.4 | 28.1 ms | 59.0 ms | 89.3 ms |
+| Max batch | Ring detector | Step | Fastest passing rate (/s) | p50 | p95 | p99 |
+|---:|---|---:|---:|---:|---:|---:|
+| 1 | off | 30 s | 299.6 | 47.0 ms | 53.6 ms | 56.9 ms |
+| 256 | off | 30 s | 9,988.4 | 28.1 ms | 59.0 ms | 89.3 ms |
+| 256 | running | 30 s | 7,999.6 | 27.6 ms | 40.1 ms | 62.0 ms |
+| 256 | running | 150 s | 5,998.4 | 34.5 ms | 51.3 ms | 407.5 ms |
+
+The processor snapshots its state every 120 s, which briefly delays scoring. Only the steps longer than that are sure to include one.
 
 After the seed-2 replay, the processor container used 933.4MiB with 1,351,711 live edges. The serialized snapshot occupied 68.3 MiB.
 
@@ -210,11 +223,11 @@ Read-only score API inside Compose, 1,000 warm requests. p95 round trip 4.81 ms,
 | Scenario | Attempts | Recall | Median time to detection (stream hours) |
 |---|---:|---:|---:|
 | camouflage_5 | 64 | 64.1% | 17.77 |
-| default | 64 | 67.2% | 14.25 |
-| format_mix | 64 | 7.8% | 35.50 |
-| native | 88 | 53.4% | 9.45 |
-| speed_6h | 64 | 59.4% | 2.08 |
-| structuring | 64 | 82.8% | 15.65 |
+| default | 64 | 67.2% | 14.07 |
+| format_mix | 64 | 7.8% | 35.38 |
+| native | 88 | 53.4% | 9.42 |
+| speed_6h | 64 | 59.4% | 2.12 |
+| structuring | 64 | 82.8% | 15.67 |
 
 ### Injected ring recall by pattern
 

@@ -37,7 +37,7 @@ The datasets go in `data/raw/elliptic/` and `data/raw/ibm_aml/` (see README). `d
 src/spidr/
   data/      loaders (elliptic.py, ibm_aml.py), splits.py
   features/  graph_state.py (sliding-window multigraph), online.py (incremental features), tabular.py
-  models/    xgb.py, gnn_static.py, tgn.py
+  models/    baselines.py (LR, XGBoost), gnn_static.py, tgn.py
   eval/      metrics.py, harness.py, report.py
   synth/     ring injector
   stream/    producer.py, processor.py, ring_detector.py

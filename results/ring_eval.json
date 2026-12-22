@@ -56,5 +56,63 @@
     "final_pattern_guess_accuracy": 0.6981132075471698
    }
   }
+ },
+ {
+  "label": "official-seed-2-rerun",
+  "inject": "experiments/configs/demo_rings.yaml",
+  "ring_alerts": 1388,
+  "rings": 445,
+  "precision_mostly_laundering": 0.8044943820224719,
+  "precision_holds_an_attempt": 0.8179775280898877,
+  "median_ring_accounts": 4.0,
+  "tier2_latency_ms": {
+   "p50": 1091.324806213379,
+   "p95": 1956.743252277374,
+   "max": 2478.92689704895
+  },
+  "recall": {
+   "camouflage_5": {
+    "attempts": 64,
+    "recall": 0.640625,
+    "median_ttd_h": 17.766666666666666,
+    "pattern_guess_accuracy": 0.34146341463414637,
+    "final_pattern_guess_accuracy": 0.4878048780487805
+   },
+   "default": {
+    "attempts": 64,
+    "recall": 0.671875,
+    "median_ttd_h": 14.066666666666666,
+    "pattern_guess_accuracy": 0.4186046511627907,
+    "final_pattern_guess_accuracy": 0.5581395348837209
+   },
+   "format_mix": {
+    "attempts": 64,
+    "recall": 0.078125,
+    "median_ttd_h": 35.38333333333333,
+    "pattern_guess_accuracy": 0.0,
+    "final_pattern_guess_accuracy": 0.0
+   },
+   "native": {
+    "attempts": 88,
+    "recall": 0.5340909090909091,
+    "median_ttd_h": 9.416666666666666,
+    "pattern_guess_accuracy": 0.1276595744680851,
+    "final_pattern_guess_accuracy": 0.2553191489361702
+   },
+   "speed_6h": {
+    "attempts": 64,
+    "recall": 0.59375,
+    "median_ttd_h": 2.1166666666666667,
+    "pattern_guess_accuracy": 0.2631578947368421,
+    "final_pattern_guess_accuracy": 0.6578947368421053
+   },
+   "structuring": {
+    "attempts": 64,
+    "recall": 0.828125,
+    "median_ttd_h": 15.666666666666666,
+    "pattern_guess_accuracy": 0.32075471698113206,
+    "final_pattern_guess_accuracy": 0.6981132075471698
+   }
+  }
  }
 ]

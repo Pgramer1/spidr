@@ -9,7 +9,9 @@ consumes ``scores``. Latency = arrival of a transfer's score at this consumer mi
 its ``produced_at``; both stamps come from this process's clock, so it covers the
 whole path: produce -> broker -> processor (featurize, score, publish) -> broker ->
 consumer. The first ``--warmup`` seconds of each step are left out. The sweep stops
-once p95 passes ``--stop-ms``. Results are appended to ``results/bench_latency.json``.
+once p95 passes ``--stop-ms``. With ``--tier2`` (ring-detector running too) each step also
+reports the delay from a trigger's score to its ring alert, which grows if the detector
+falls behind. Results are appended to ``results/bench_latency.json``.
 """
 
 from __future__ import annotations
@@ -26,6 +28,40 @@ import numpy as np
 from spidr.data.prepare import load_ibm_frame
 from spidr.stream.common import Settings, ensure_topics, replay_end
 from spidr.stream.scorer import to_messages
+
+
+def ring_delays(cfg: Settings, start: int) -> dict:
+    """Trigger score -> ring alert delay for the ring alerts published from ``start`` on."""
+    from confluent_kafka import Consumer, TopicPartition
+
+    c = Consumer({"bootstrap.servers": cfg.bootstrap, "group.id": f"bench-rings-{time.time()}"})
+    c.assign([TopicPartition(cfg.topic("ring_alerts"), 0, start)])
+    out, idle = [], time.time()
+    while time.time() - idle < 5:  # the detector publishes every 2 s
+        for m in c.consume(500, timeout=0.5):
+            if not m.error():
+                p = json.loads(m.value())
+                out.append(1000 * (p["detected_at"] - p["trigger_scored_at"]))
+                idle = time.time()
+    c.close()
+    if not out:
+        return {"ring_alerts": 0}
+    p50, p95 = np.percentile(out, [50, 95])
+    return {
+        "ring_alerts": len(out),
+        "ring_p50_ms": round(float(p50), 1),
+        "ring_p95_ms": round(float(p95), 1),
+        "ring_max_ms": round(max(out), 1),
+    }
+
+
+def end_offset(cfg: Settings, topic: str) -> int:
+    from confluent_kafka import Consumer, TopicPartition
+
+    c = Consumer({"bootstrap.servers": cfg.bootstrap, "group.id": "bench-offsets"})
+    _, hi = c.get_watermark_offsets(TopicPartition(cfg.topic(topic), 0), timeout=10)
+    c.close()
+    return hi
 
 
 def run_step(cfg: Settings, msgs: list[dict], rate: float, warmup_s: float) -> dict:
@@ -104,6 +140,7 @@ def main() -> None:
     ap.add_argument("--warmup", type=float, default=5)
     ap.add_argument("--stop-ms", type=float, default=1000)
     ap.add_argument("--label", default="", help="e.g. the processor's batch mode")
+    ap.add_argument("--tier2", action="store_true", help="the ring detector is running too")
     args = ap.parse_args()
 
     import redis
@@ -121,7 +158,10 @@ def main() -> None:
         n = int(rate * args.seconds)
         if last + 1 + n > end:
             raise SystemExit("replay period exhausted; restart the stack from its warm state")
+        rings_from = end_offset(cfg, "ring_alerts") if args.tier2 else 0
         res = run_step(cfg, to_messages(df[last + 1 : last + 1 + n]), rate, args.warmup)
+        if args.tier2:
+            res |= ring_delays(cfg, rings_from)
         steps.append(res)
         print(json.dumps(res), flush=True)
         if res["p95_ms"] > args.stop_ms or res["scored"] < res["sent"]:
@@ -130,6 +170,7 @@ def main() -> None:
     ok = [s for s in steps if s["p95_ms"] < 100 and s["scored"] == s["sent"]]
     record = {
         "label": args.label,
+        "tier2": args.tier2,
         "batch_max": int(r.hget("spidr:stats", "batch_max") or 0) or None,
         "when": time.strftime("%Y-%m-%d %H:%M"),
         "host": f"{platform.system()} {platform.release()}, {platform.processor()}",

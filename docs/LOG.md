@@ -2,6 +2,26 @@
 
 Observations, measured figures and changes of plan, dated, with the newest entry first.
 
+## 2026-12-22 · Review: full-pipeline benchmark, delivery fix, bounded cycle search
+
+- **The 9,988/s figure covers Tier 1 alone.** The ring detector was off, the run predates the drift monitor, and none of the processor's 120 s snapshots fell inside those steps. New runs keep the ring detector and drift monitor on, each on an isolated broker with a copy of the warm snapshot. [Benchmark records](../results/bench_latency.json)
+
+| Rate | Length | Snapshot in the run | p50 / p95 / p99 | Ring delay p95 |
+|---:|---:|---|---:|---:|
+| 5,994.8/s | 30 s | no | 31.7 / 45.9 / 65.0 ms | 1.82 s |
+| 7,999.6/s | 30 s | no | 27.6 / 40.1 / 62.0 ms | 1.98 s |
+| 8,988.3/s | 30 s | yes | 30.8 / 757.9 / 790.3 ms | 1.93 s |
+| 9,981.8/s | 30 s | no | 90.4 / 1,592.3 / 2,083.7 ms | 1.96 s |
+| 7,997.4/s | 120 s | yes | 34.1 / 1,288.0 / 1,517.1 ms | 1.95 s |
+| **5,998.4/s** | **150 s** | **yes** | **34.5 / 51.3 / 407.5 ms** | **1.94 s** |
+
+- The headline is now 5,998/s at 51.3 ms p95. Scoring itself paused for 136–267 ms per snapshot, but near capacity the backlog takes seconds to clear. Ring delay stayed near the detector's 2 s interval at every rate, so Tier 2 kept up.
+- **Delivery fix.** The processor could save a snapshot offset before the broker had acknowledged the scores up to it, so a crash could lose them. It now waits for every acknowledgement first and exits on a delivery failure, leaving the previous snapshot to restart from. A full local producer queue is retried. Found by reading the code; no loss was observed.
+- **Cycle search budget.** `simple_cycles` had no work limit: 200 accounts with 10 counterparties each took 9.4 s. It now stops after 200,000 steps (0.07 s on the same graph) in a fixed order.
+- **Seed-2 replay repeated on the new code.** Same 180/320 injected and 47/88 native attempts, the same count in every scenario, 445 ring IDs and 80.4% mostly laundering. Tier-2 delay was 1.09 s p50, 1.96 s p95, 2.48 s max. [Ring evaluation](../results/ring_eval.json)
+- "Held-out" means the ring placements. Seed 1, used in development, replayed the same background period.
+- The public demo was re-recorded from this replay (155 ticks, 498 alerts, 58 rings) and now carries a real drift report. The monitor flags `pair_prev` (PSI 0.752) and `u_out_uniq` (0.284) on ordinary test traffic, so those two need a different reference or threshold before an alarm on them means much.
+
 ## 2026-12-22 · Phase 10 · Reproduction and portfolio package
 
 - `make reproduce` regenerated the README and dashboard summary and reproduced all three plots from a copy containing only tracked and staged files. The raw datasets, model bundles, snapshots and scratch logs stayed outside that copy.

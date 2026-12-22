@@ -96,18 +96,20 @@ def streaming_latency(
     path = Path(path)
     if not path.exists():
         return None
-    series: dict[int, dict[float, dict]] = defaultdict(dict)
+    series: dict[tuple[int, bool], dict[float, dict]] = defaultdict(dict)
     for sweep in json.loads(path.read_text(encoding="utf-8")):
+        if sweep["seconds_per_step"] != 30:  # longer runs include a snapshot; see the README table
+            continue
         for step in sweep["steps"]:
-            series[sweep["batch_max"]][step["target_rate"]] = step
+            series[sweep["batch_max"], sweep.get("tier2", False)][step["target_rate"]] = step
     fig, ax = plt.subplots(figsize=(8, 4.2), dpi=150)
-    for size, steps in sorted(series.items()):
+    for (size, tier2), steps in sorted(series.items()):
         ordered = [steps[rate] for rate in sorted(steps)]
         ax.plot(
             [step["achieved_rate"] for step in ordered],
             [step["p95_ms"] for step in ordered],
             marker="o",
-            label=f"Max batch {size}",
+            label=f"Max batch {size}" + (" + ring detector" if tier2 else ""),
         )
     ax.axhline(100, color="0.35", ls="--", lw=1, label="100 ms target")
     ax.set(

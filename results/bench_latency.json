@@ -280,5 +280,128 @@
     "max_ms": 2813.3
    }
   ]
+ },
+ {
+  "label": "official-tier12",
+  "tier2": true,
+  "batch_max": 256,
+  "when": "2026-12-22 10:18",
+  "host": "Windows 11, Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "seconds_per_step": 30.0,
+  "max_rate_p95_under_100ms": 7999.6,
+  "steps": [
+   {
+    "target_rate": 6000.0,
+    "achieved_rate": 5994.8,
+    "sent": 180000,
+    "scored": 180000,
+    "measured": 150000,
+    "p50_ms": 31.7,
+    "p95_ms": 45.9,
+    "p99_ms": 65.0,
+    "max_ms": 101.2,
+    "ring_alerts": 22,
+    "ring_p50_ms": 808.2,
+    "ring_p95_ms": 1816.9,
+    "ring_max_ms": 1876.8
+   },
+   {
+    "target_rate": 8000.0,
+    "achieved_rate": 7999.6,
+    "sent": 240000,
+    "scored": 240000,
+    "measured": 200002,
+    "p50_ms": 27.6,
+    "p95_ms": 40.1,
+    "p99_ms": 62.0,
+    "max_ms": 102.9,
+    "ring_alerts": 42,
+    "ring_p50_ms": 1334.6,
+    "ring_p95_ms": 1979.5,
+    "ring_max_ms": 2381.5
+   },
+   {
+    "target_rate": 9000.0,
+    "achieved_rate": 8988.3,
+    "sent": 270000,
+    "scored": 270000,
+    "measured": 225001,
+    "p50_ms": 30.8,
+    "p95_ms": 757.9,
+    "p99_ms": 790.3,
+    "max_ms": 812.6,
+    "ring_alerts": 113,
+    "ring_p50_ms": 1097.2,
+    "ring_p95_ms": 1928.5,
+    "ring_max_ms": 2054.5
+   },
+   {
+    "target_rate": 10000.0,
+    "achieved_rate": 9981.8,
+    "sent": 300000,
+    "scored": 300000,
+    "measured": 250002,
+    "p50_ms": 90.4,
+    "p95_ms": 1592.3,
+    "p99_ms": 2083.7,
+    "max_ms": 2219.4,
+    "ring_alerts": 212,
+    "ring_p50_ms": 1218.8,
+    "ring_p95_ms": 1961.7,
+    "ring_max_ms": 2191.1
+   }
+  ]
+ },
+ {
+  "label": "official-tier12-sustained",
+  "tier2": true,
+  "batch_max": 256,
+  "when": "2026-12-22 10:21",
+  "host": "Windows 11, Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "seconds_per_step": 120.0,
+  "max_rate_p95_under_100ms": null,
+  "steps": [
+   {
+    "target_rate": 8000.0,
+    "achieved_rate": 7997.4,
+    "sent": 960000,
+    "scored": 960000,
+    "measured": 920001,
+    "p50_ms": 34.1,
+    "p95_ms": 1288.0,
+    "p99_ms": 1517.1,
+    "max_ms": 1606.8,
+    "ring_alerts": 355,
+    "ring_p50_ms": 1132.6,
+    "ring_p95_ms": 1952.6,
+    "ring_max_ms": 2087.9
+   }
+  ]
+ },
+ {
+  "label": "official-tier12-sustained",
+  "tier2": true,
+  "batch_max": 256,
+  "when": "2026-12-22 10:25",
+  "host": "Windows 11, Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "seconds_per_step": 150.0,
+  "max_rate_p95_under_100ms": 5998.4,
+  "steps": [
+   {
+    "target_rate": 6000.0,
+    "achieved_rate": 5998.4,
+    "sent": 900000,
+    "scored": 900000,
+    "measured": 870005,
+    "p50_ms": 34.5,
+    "p95_ms": 51.3,
+    "p99_ms": 407.5,
+    "max_ms": 691.5,
+    "ring_alerts": 257,
+    "ring_p50_ms": 939.3,
+    "ring_p95_ms": 1943.0,
+    "ring_max_ms": 2048.0
+   }
+  ]
  }
 ]

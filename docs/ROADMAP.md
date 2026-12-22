@@ -44,7 +44,7 @@ React analyst dashboard  (Live · Alerts · Rings · Monitoring · Results)
 | Streaming / state | Redpanda, Redis |
 | Serving | FastAPI (REST + Server-Sent Events), Pydantic |
 | Frontend | Vite, React, TypeScript, Tailwind CSS, TanStack Query, Recharts, Cytoscape.js |
-| Explainability | XGBoost TreeSHAP (`pred_contribs`), PyG GNNExplainer |
+| Explainability | XGBoost TreeSHAP (`pred_contribs`); GNNExplainer deferred with GNN rescoring |
 | Infra / CI | Docker Compose, nginx, GitHub Actions, GitHub Pages |
 | Tooling | uv, ruff, pytest; npm, ESLint, Vitest, Playwright |
 
@@ -115,8 +115,8 @@ Never cut the evaluation rigor.
 
 ## Measured portfolio results
 
-- The Tier-1 processor sustained 9,988 transfers/s at 59.0 ms p95. Online graph features lifted HI-Small XGBoost PR-AUC from 0.068 to 0.498. [Benchmark](../results/bench_latency.json) · [XGB results](../results/r1_ibm.jsonl)
-- The seed-2 detector caught 180 of 320 injected attempts. The wall-clock delay from the trigger score to the ring alert was 1.99 s p95. [Ring results](../results/ring_eval.json)
+- With the ring detector and drift monitor running, the pipeline sustained 5,998 transfers/s at 51.3 ms p95 for 150 s, including a state snapshot. Tier 1 alone reached 9,988/s at 59.0 ms p95 in a 30 s step. Online graph features lifted HI-Small XGBoost PR-AUC from 0.068 to 0.498. [Benchmark](../results/bench_latency.json) · [XGB results](../results/r1_ibm.jsonl)
+- The seed-2 detector caught 180 of 320 injected attempts. The wall-clock delay from the trigger score to the ring alert was 1.96 s p95. [Ring results](../results/ring_eval.json)
 - The score API ran at 4.81 ms p95 inside Compose. Live PSI flagged the HI-to-LI transition after 4.67 seconds. [API benchmark](../results/bench_score.json) · [Drift results](../results/drift_shift.json)
 
 ## Out of scope
